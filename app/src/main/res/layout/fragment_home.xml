@@ -26,12 +26,14 @@
             android:padding="16dp">
 
             <ImageView
+                android:id="@+id/statusIcon"
                 android:layout_width="24dp"
                 android:layout_height="24dp"
                 android:src="@drawable/ic_connection"
                 app:tint="?attr/colorPrimary" />
 
             <TextView
+                android:id="@+id/statusText"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="12dp"
@@ -44,12 +46,21 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1" />
 
+            <ImageView
+                android:id="@+id/posIcon"
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:src="@drawable/ic_pos"
+                app:tint="?attr/colorPrimary" />
+
             <TextView
+                android:id="@+id/terminalName"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Terminal ID: 2453"
+                android:layout_marginStart="12dp"
+                android:text="Main Counter"
                 android:textAppearance="@style/TextAppearance.Material3.BodyMedium"
-                android:textColor="?attr/colorOnSurfaceVariant" />
+                android:textColor="?attr/colorOnSurface" />
         </LinearLayout>
     </androidx.cardview.widget.CardView>
 
