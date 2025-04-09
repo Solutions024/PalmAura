@@ -5,8 +5,6 @@ import android.content.Context;
 import android.net.ConnectivityManager;
 import android.net.Network;
 import android.net.NetworkCapabilities;
-import android.net.NetworkRequest;
-import android.os.Build;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -20,6 +18,7 @@ import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 import androidx.navigation.Navigation;
 import com.google.android.material.button.MaterialButton;
+import com.google.android.material.floatingactionbutton.FloatingActionButton;
 import com.palm.aura.R;
 
 public class HomeFragment extends Fragment {
@@ -38,12 +37,12 @@ public class HomeFragment extends Fragment {
         //Initializing Core Navigation Buttons
         MaterialButton btnPayment = view.findViewById(R.id.btn_payment);
         MaterialButton btnRegister = view.findViewById(R.id.btn_registration);
-        MaterialButton btnAdmin = view.findViewById(R.id.btn_admin);
+        FloatingActionButton btnAdmin = view.findViewById(R.id.btn_admin);
 
         //Binding Nav Buttons with Fragments
         btnPayment.setOnClickListener(v -> Navigation.findNavController(v).navigate(R.id.paymentFragment));
         btnRegister.setOnClickListener(v -> Navigation.findNavController(v).navigate(R.id.registrationFragment));
-        //btnAdmin.setOnClickListener(v -> Navigation.findNavController(v).navigate(R.id.action_home_to_admin));
+        btnAdmin.setOnClickListener(v -> Navigation.findNavController(v).navigate(R.id.adminFragment));
 
         //Initializing statusCard Items
         statusIcon = view.findViewById(R.id.statusIcon);

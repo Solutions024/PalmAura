@@ -19,4 +19,9 @@
         android:name="com.palm.aura.ui.registration.RegistrationFragment"
         android:label="Registration"/>
 
+    <fragment
+        android:id="@+id/adminFragment"
+        android:name="com.palm.aura.ui.admin.AdminFragment"
+        android:label="Registration"/>
+
 </navigation>

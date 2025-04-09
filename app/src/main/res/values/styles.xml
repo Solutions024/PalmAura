@@ -9,6 +9,9 @@
         <item name="boxStrokeWidth">1.5dp</item>
         <item name="hintTextColor">?attr/colorPrimary</item>
         <item name="android:textColorHint">?attr/colorOutline</item>
+        <!-- Add these to better match your theme -->
+        <item name="boxStrokeColor">?attr/colorPrimary</item>
+        <item name="boxBackgroundColor">?attr/colorSurface</item>
     </style>
 
     <!-- Button styles -->
@@ -41,6 +44,7 @@
         <item name="android:paddingTop">12dp</item>
         <item name="android:paddingBottom">12dp</item>
         <item name="android:textSize">16sp</item>
+        <item name="android:textColor">?attr/colorPrimary</item>
     </style>
 
     <!-- Card styles -->
@@ -49,6 +53,7 @@
         <item name="cardElevation">2dp</item>
         <item name="strokeWidth">0dp</item>
         <item name="contentPadding">0dp</item>
+        <item name="cardBackgroundColor">?attr/colorSurface</item>
     </style>
 
     <!-- Text Appearance Styles -->
