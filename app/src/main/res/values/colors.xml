@@ -1,64 +1,33 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Light Theme Colors - Modern & Vibrant -->
-    <color name="primary_light">#00846A</color>
-    <color name="on_primary_light">#FFFFFF</color>
-    <color name="primary_container_light">#7DFFE5</color>
-    <color name="on_primary_container_light">#00201A</color>
+    <!-- Light Theme Colors -->
+    <color name="primary">#F48C06</color>
+    <color name="on_primary">#FFFFFF</color>
+    <color name="primary_container">#FFE0B2</color>
+    <color name="on_primary_container">#542800</color>
 
-    <color name="secondary_light">#3B6E5B</color>
-    <color name="on_secondary_light">#FFFFFF</color>
-    <color name="secondary_container_light">#BCFFE0</color>
-    <color name="on_secondary_container_light">#002117</color>
+    <color name="secondary">#9D0208</color>
+    <color name="on_secondary">#FFFFFF</color>
+    <color name="secondary_container">#FFDAD6</color>
+    <color name="on_secondary_container">#400002</color>
 
-    <color name="tertiary_light">#2D7395</color>
-    <color name="on_tertiary_light">#FFFFFF</color>
-    <color name="tertiary_container_light">#AEE8FF</color>
-    <color name="on_tertiary_container_light">#001F2E</color>
+    <color name="tertiary">#03071E</color>
+    <color name="on_tertiary">#FFFFFF</color>
+    <color name="tertiary_container">#D8E2FF</color>
+    <color name="on_tertiary_container">#001259</color>
 
-    <color name="error_light">#E53935</color>
-    <color name="on_error_light">#FFFFFF</color>
-    <color name="error_container_light">#FFECEB</color>
-    <color name="on_error_container_light">#5D0000</color>
+    <color name="error">#DC2F02</color>
+    <color name="on_error">#FFFFFF</color>
+    <color name="error_container">#FFDAD5</color>
+    <color name="on_error_container">#410000</color>
 
-    <color name="background_light">#F8FFFA</color>
-    <color name="on_background_light">#121815</color>
-    <color name="surface_light">#F8FFFA</color>
-    <color name="on_surface_light">#121815</color>
-    <color name="surface_variant_light">#DAE9E1</color>
-    <color name="on_surface_variant_light">#3F4944</color>
+    <color name="background">#FFF8EF</color>
+    <color name="on_background">#201A10</color>
+    <color name="surface">#FFFFFF</color>
+    <color name="on_surface">#201A10</color>
+    <color name="surface_variant">#F0E0D0</color>
+    <color name="on_surface_variant">#4F4539</color>
 
-    <color name="outline_light">#6B7A72</color>
-    <color name="outline_variant_light">#BED0C7</color>
-
-    <!-- Dark Theme Colors - Modern & Vibrant -->
-    <color name="primary_dark">#5DFFE3</color>
-    <color name="on_primary_dark">#003E32</color>
-    <color name="primary_container_dark">#00614D</color>
-    <color name="on_primary_container_dark">#7DFFF0</color>
-
-    <color name="secondary_dark">#A0F4C9</color>
-    <color name="on_secondary_dark">#003823</color>
-    <color name="secondary_container_dark">#225240</color>
-    <color name="on_secondary_container_dark">#DBFFEA</color>
-
-    <color name="tertiary_dark">#86D1FF</color>
-    <color name="on_tertiary_dark">#00344D</color>
-    <color name="tertiary_container_dark">#004C70</color>
-    <color name="on_tertiary_dark_container">#C8EAFF</color>
-
-    <color name="error_dark">#FF8A82</color>
-    <color name="on_error_dark">#640000</color>
-    <color name="error_container_dark">#BA1515</color>
-    <color name="on_error_container_dark">#FFECEB</color>
-
-    <color name="background_dark">#0D1210</color>
-    <color name="on_background_dark">#ECEFED</color>
-    <color name="surface_dark">#0D1210</color>
-    <color name="on_surface_dark">#ECEFED</color>
-    <color name="surface_variant_dark">#384942</color>
-    <color name="on_surface_variant_dark">#CDE3D8</color>
-
-    <color name="outline_dark">#87A098</color>
-    <color name="outline_variant_dark">#384942</color>
+    <color name="outline">#80746B</color>
+    <color name="outline_variant">#D3C4B5</color>
 </resources>

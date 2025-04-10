@@ -18,6 +18,7 @@ import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 import androidx.navigation.Navigation;
 import com.google.android.material.button.MaterialButton;
+import com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton;
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
 import com.palm.aura.R;
 
@@ -37,7 +38,7 @@ public class HomeFragment extends Fragment {
         //Initializing Core Navigation Buttons
         MaterialButton btnPayment = view.findViewById(R.id.btn_payment);
         MaterialButton btnRegister = view.findViewById(R.id.btn_registration);
-        FloatingActionButton btnAdmin = view.findViewById(R.id.btn_admin);
+        ExtendedFloatingActionButton btnAdmin = view.findViewById(R.id.btn_admin);
 
         //Binding Nav Buttons with Fragments
         btnPayment.setOnClickListener(v -> Navigation.findNavController(v).navigate(R.id.paymentFragment));
@@ -145,12 +146,12 @@ public class HomeFragment extends Fragment {
             if (isConnected) {
                 statusIcon.setImageResource(R.drawable.ic_connection);
                 statusIcon.setImageTintList(
-                        ContextCompat.getColorStateList(requireContext(), R.color.primary_light));
+                        ContextCompat.getColorStateList(requireContext(), R.color.secondary));
                 statusText.setText("System Ready");
             } else {
                 statusIcon.setImageResource(R.drawable.ic_disconnected);
                 statusIcon.setImageTintList(
-                        ContextCompat.getColorStateList(requireContext(), R.color.error_light));
+                        ContextCompat.getColorStateList(requireContext(), R.color.error));
                 statusText.setText("Disconnected");
             }
         }
