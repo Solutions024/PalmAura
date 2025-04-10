@@ -1,3 +1,13 @@
 <resources>
-    <string name="app_name">Palm Pay</string>
+    <string name="app_name">Nagad Aura</string>
+    <string name="registration">Registration</string>
+    <string name="scan_your_palm_to_create_your_payment_profile">Scan your palm to create your payment profile</string>
+    <string name="palm_scan_illustration">Palm scan illustration</string>
+    <string name="place_your_palm_on_the_scanner">Place your palm on the scanner</string>
+    <string name="start_scanning">Start Scanning</string>
+    <string name="start_palm_scan">Start palm scan</string>
+    <string name="amount">Amount</string>
+    <string name="enter_amount">Enter amount</string>
+    <string name="home_pymnt_btn_txt">Payment</string>
+    <string name="home_reg_btn_txt">Registration</string>
 </resources>

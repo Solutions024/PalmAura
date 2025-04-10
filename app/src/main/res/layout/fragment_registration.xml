@@ -1,5 +1,6 @@
 <androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="?attr/colorSurface">
@@ -22,7 +23,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:gravity="center"
-            android:text="Palm Registration"
+            android:text="@string/registration"
             android:textAppearance="@style/TextAppearance.Material3.DisplaySmall"
             android:textColor="?attr/colorOnBackground"
             android:layout_marginBottom="8dp" />
@@ -33,28 +34,27 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:gravity="center"
-            android:text="Scan your palm to create your payment profile"
+            android:text="@string/scan_your_palm_to_create_your_payment_profile"
             android:textAppearance="@style/TextAppearance.Material3.BodyLarge"
             android:textColor="?attr/colorOnSurfaceVariant"
             android:layout_marginBottom="32dp" />
 
-        <!-- Palm Scan Prompt Card -->
-        <com.google.android.material.card.MaterialCardView
+        <com.palm.aura.utils.ShimmerBorderCardView
+            android:id="@+id/cardView"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="32dp"
-            app:cardBackgroundColor="?attr/colorSurface"
+            android:layout_margin="16dp"
             app:cardCornerRadius="24dp"
             app:cardElevation="2dp"
-            app:strokeWidth="1dp"
-            app:strokeColor="?attr/colorOutline">
+            app:cardBackgroundColor="?attr/colorSurface">
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
                 android:padding="32dp"
-                android:gravity="center">
+                android:gravity="center"
+                tools:ignore="UseCompoundDrawables">
 
                 <ImageView
                     android:layout_width="120dp"
@@ -62,17 +62,17 @@
                     android:src="@drawable/ic_palm_scan"
                     android:layout_marginBottom="24dp"
                     app:tint="?attr/colorPrimary"
-                    android:contentDescription="Palm scan illustration" />
+                    android:contentDescription="@string/palm_scan_illustration" />
 
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:gravity="center"
-                    android:text="Place your palm on the scanner"
+                    android:text="@string/place_your_palm_on_the_scanner"
                     android:textAppearance="@style/TextAppearance.Material3.BodyMedium"
                     android:textColor="?attr/colorOnSurface" />
             </LinearLayout>
-        </com.google.android.material.card.MaterialCardView>
+        </com.palm.aura.utils.ShimmerBorderCardView>
 
         <!-- Scan Button -->
         <com.google.android.material.button.MaterialButton
@@ -80,38 +80,14 @@
             style="@style/Widget.App.Button.Primary"
             android:layout_width="match_parent"
             android:layout_height="64dp"
-            android:text="Start Scanning"
+            android:text="@string/start_scanning"
             android:textSize="18sp"
             app:cornerRadius="16dp"
             app:icon="@drawable/ic_fingerprint"
             app:iconGravity="textStart"
             app:iconSize="24dp"
             app:iconTint="?attr/colorOnPrimary"
-            android:contentDescription="Start palm scan" />
+            android:contentDescription="@string/start_palm_scan" />
 
-        <!-- QR Code Placeholder -->
-        <com.google.android.material.card.MaterialCardView
-            android:id="@+id/qr_code_container"
-            android:layout_width="200dp"
-            android:layout_height="200dp"
-            android:layout_gravity="center"
-            android:layout_marginTop="32dp"
-            android:visibility="gone"
-            app:cardBackgroundColor="?attr/colorSurface"
-            app:cardCornerRadius="16dp"
-            app:cardElevation="6dp"
-            app:strokeWidth="1dp"
-            app:strokeColor="?attr/colorOutline">
-
-            <TextView
-                android:id="@+id/qr_code_display"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:gravity="center"
-                android:text="[Simulated QR Code Here]"
-                android:textAppearance="@style/TextAppearance.Material3.BodyLarge"
-                android:textColor="?attr/colorOnSurface"
-                android:contentDescription="Simulated QR code output" />
-        </com.google.android.material.card.MaterialCardView>
     </LinearLayout>
 </androidx.constraintlayout.widget.ConstraintLayout>

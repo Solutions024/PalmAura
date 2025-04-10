@@ -10,6 +10,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import com.palm.aura.R;
+import com.palm.aura.utils.ShimmerBorderCardView;
 
 public class RegistrationFragment extends Fragment {
     private TextView instructionsText;
@@ -23,11 +24,11 @@ public class RegistrationFragment extends Fragment {
 
         instructionsText = view.findViewById(R.id.instructions_text);
         scanPalmButton = view.findViewById(R.id.scan_button);
-        qrCodeDisplay = view.findViewById(R.id.qr_code_display);
+        ShimmerBorderCardView shimmerCard = view.findViewById(R.id.cardView);
+//        qrCodeDisplay = view.findViewById(R.id.qr_code_display);
 
         scanPalmButton.setOnClickListener(v -> {
-            instructionsText.setText("Palm scan successful. Now scan the QR code below to complete registration.");
-            qrCodeDisplay.setVisibility(View.VISIBLE);
+            shimmerCard.startShimmer();
         });
 
         return view;

@@ -37,44 +37,31 @@
             android:textColor="?attr/colorOnSurfaceVariant"
             android:layout_marginBottom="32dp" />
 
-        <!-- Input Card -->
-        <com.google.android.material.card.MaterialCardView
+        <!-- Amount Input-->
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="32dp"
-            app:cardBackgroundColor="?attr/colorSurface"
-            app:cardCornerRadius="24dp"
-            app:cardElevation="0dp"
-            app:strokeWidth="1dp"
-            app:strokeColor="?attr/colorOutlineVariant">
-
-            <LinearLayout
+            android:orientation="vertical"
+            android:padding="24dp">
+            <com.google.android.material.textfield.TextInputLayout
+                style="@style/Widget.App.TextInputLayout"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:padding="24dp">
+                android:hint="@string/amount"
+                app:startIconDrawable="@drawable/ic_money"
+                app:startIconTint="?attr/colorPrimary"
+                app:boxStrokeWidth="1dp">
 
-                <com.google.android.material.textfield.TextInputLayout
-                    style="@style/Widget.App.TextInputLayout"
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/amount_input"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:hint="Amount"
-                    app:startIconDrawable="@drawable/ic_money"
-                    app:startIconTint="?attr/colorPrimary">
-
-                    <com.google.android.material.textfield.TextInputEditText
-                        android:id="@+id/amount_input"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:inputType="numberDecimal"
-                        android:textColor="?attr/colorOnSurface"
-                        android:textSize="24sp"
-                        android:importantForAccessibility="yes"
-                        android:contentDescription="Enter amount" />
-
-                </com.google.android.material.textfield.TextInputLayout>
-            </LinearLayout>
-        </com.google.android.material.card.MaterialCardView>
+                    android:importantForAccessibility="yes"
+                    android:inputType="numberDecimal"
+                    android:textColor="?attr/colorOnSurface"
+                    android:textSize="24sp" />
+            </com.google.android.material.textfield.TextInputLayout>
+        </LinearLayout>
 
         <!-- Continue Button -->
         <com.google.android.material.button.MaterialButton
@@ -83,8 +70,6 @@
             android:layout_width="match_parent"
             android:layout_height="64dp"
             android:text="Continue to Payment"
-            android:textSize="18sp"
-            app:cornerRadius="16dp"
             app:icon="@drawable/ic_arrow_forward"
             app:iconGravity="end"
             app:iconTint="?attr/colorOnPrimary" />

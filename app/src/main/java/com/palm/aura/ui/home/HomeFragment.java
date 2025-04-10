@@ -146,8 +146,8 @@ public class HomeFragment extends Fragment {
             if (isConnected) {
                 statusIcon.setImageResource(R.drawable.ic_connection);
                 statusIcon.setImageTintList(
-                        ContextCompat.getColorStateList(requireContext(), R.color.secondary));
-                statusText.setText("System Ready");
+                        ContextCompat.getColorStateList(requireContext(), R.color.primary));
+                statusText.setText("Connected");
             } else {
                 statusIcon.setImageResource(R.drawable.ic_disconnected);
                 statusIcon.setImageTintList(

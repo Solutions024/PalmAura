@@ -1,33 +1,33 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Dark Theme Colors -->
-    <color name="primary">#FFB84D</color>
-    <color name="on_primary">#703900</color>
-    <color name="primary_container">#964B00</color>
-    <color name="on_primary_container">#FFE0B2</color>
+    <color name="primary">#E94235</color> <!-- Lighter version of red for dark theme -->
+    <color name="on_primary">#690004</color>
+    <color name="primary_container">#93000A</color>
+    <color name="on_primary_container">#FFDAD5</color>
 
-    <color name="secondary">#FFB4AB</color>
-    <color name="on_secondary">#690004</color>
-    <color name="secondary_container">#930006</color>
-    <color name="on_secondary_container">#FFDAD6</color>
+    <color name="secondary">#FFB870</color> <!-- Lighter version of orange for dark theme -->
+    <color name="on_secondary">#4B2700</color>
+    <color name="secondary_container">#6A3900</color>
+    <color name="on_secondary_container">#FFDCBC</color>
 
-    <color name="tertiary">#B0C6FF</color>
-    <color name="on_tertiary">#002385</color>
-    <color name="tertiary_container">#0033BC</color>
+    <color name="tertiary">#ADC6FF</color>
+    <color name="on_tertiary">#002283</color>
+    <color name="tertiary_container">#0031B9</color>
     <color name="on_tertiary_container">#D8E2FF</color>
 
-    <color name="error">#FFB4A9</color>
-    <color name="on_error">#690000</color>
-    <color name="error_container">#930100</color>
-    <color name="on_error_container">#FFDAD5</color>
+    <color name="error">#FFB4AB</color>
+    <color name="on_error">#690005</color>
+    <color name="error_container">#93000A</color>
+    <color name="on_error_container">#FFDAD6</color>
 
-    <color name="background">#201A10</color>
-    <color name="on_background">#EDE0D4</color>
-    <color name="surface">#171310</color>
-    <color name="on_surface">#EDE0D4</color>
-    <color name="surface_variant">#4F4539</color>
-    <color name="on_surface_variant">#D3C4B5</color>
+    <color name="background">#1E0000</color> <!-- Deep blue background -->
+    <color name="on_background">#ECE0D4</color>
+    <color name="surface">#120000</color> <!-- Slightly lighter than background -->
+    <color name="on_surface">#ECE0D4</color>
+    <color name="surface_variant">#52443C</color>
+    <color name="on_surface_variant">#D8C2B3</color>
 
-    <color name="outline">#9C8F83</color>
-    <color name="outline_variant">#4F4539</color>
+    <color name="outline">#A08D7F</color>
+    <color name="outline_variant">#52443C</color>
 </resources>
