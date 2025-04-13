@@ -24,7 +24,7 @@
             android:layout_height="wrap_content"
             android:gravity="center"
             android:text="@string/registration"
-            android:textAppearance="@style/TextAppearance.Material3.DisplaySmall"
+            android:textAppearance="@style/TextAppearance.App.Headline"
             android:textColor="?attr/colorOnBackground"
             android:layout_marginBottom="8dp" />
 
@@ -35,7 +35,7 @@
             android:layout_height="wrap_content"
             android:gravity="center"
             android:text="@string/scan_your_palm_to_create_your_payment_profile"
-            android:textAppearance="@style/TextAppearance.Material3.BodyLarge"
+            android:textAppearance="@style/TextAppearance.App.Body"
             android:textColor="?attr/colorOnSurfaceVariant"
             android:layout_marginBottom="32dp" />
 
@@ -69,7 +69,7 @@
                     android:layout_height="wrap_content"
                     android:gravity="center"
                     android:text="@string/place_your_palm_on_the_scanner"
-                    android:textAppearance="@style/TextAppearance.Material3.BodyMedium"
+                    android:textAppearance="@style/TextAppearance.App.BodySmall"
                     android:textColor="?attr/colorOnSurface" />
             </LinearLayout>
         </com.palm.aura.utils.ShimmerBorderCardView>
@@ -81,7 +81,7 @@
             android:layout_width="match_parent"
             android:layout_height="64dp"
             android:text="@string/start_scanning"
-            android:textSize="18sp"
+            android:textAppearance="@style/TextAppearance.App.Body"
             app:cornerRadius="16dp"
             app:icon="@drawable/ic_fingerprint"
             app:iconGravity="textStart"

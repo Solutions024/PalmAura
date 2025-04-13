@@ -38,7 +38,7 @@ public class HomeFragment extends Fragment {
         //Initializing Core Navigation Buttons
         MaterialButton btnPayment = view.findViewById(R.id.btn_payment);
         MaterialButton btnRegister = view.findViewById(R.id.btn_registration);
-        ExtendedFloatingActionButton btnAdmin = view.findViewById(R.id.btn_admin);
+        FloatingActionButton btnAdmin = view.findViewById(R.id.btn_admin);
 
         //Binding Nav Buttons with Fragments
         btnPayment.setOnClickListener(v -> Navigation.findNavController(v).navigate(R.id.paymentFragment));

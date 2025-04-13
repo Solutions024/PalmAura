@@ -23,7 +23,7 @@
             android:layout_height="wrap_content"
             android:gravity="center"
             android:text="Payment"
-            android:textAppearance="@style/TextAppearance.Material3.DisplaySmall"
+            android:textAppearance="@style/TextAppearance.App.Headline"
             android:textColor="?attr/colorOnBackground"
             android:layout_marginBottom="8dp" />
 
@@ -33,7 +33,7 @@
             android:layout_height="wrap_content"
             android:gravity="center"
             android:text="Enter the payment amount below"
-            android:textAppearance="@style/TextAppearance.Material3.BodyLarge"
+            android:textAppearance="@style/TextAppearance.App.Body"
             android:textColor="?attr/colorOnSurfaceVariant"
             android:layout_marginBottom="32dp" />
 
@@ -81,7 +81,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="24dp"
             android:gravity="center"
-            android:textAppearance="@style/TextAppearance.Material3.BodyLarge"
+            android:textAppearance="@style/TextAppearance.App.Body"
             android:textColor="?attr/colorOnBackground"
             android:visibility="gone" />
     </LinearLayout>

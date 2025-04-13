@@ -13,6 +13,7 @@ import com.google.android.material.button.MaterialButton;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
+import androidx.navigation.Navigation;
 import com.palm.aura.R;
 
 public class AdminFragment extends Fragment {
@@ -42,8 +43,9 @@ public class AdminFragment extends Fragment {
 
             if (verifyAdminPassword(enteredPassword)) {
                 errorMessage.setVisibility(View.GONE);
-                // TODO: Navigate to admin section or show settings
-                Log.d("Admin Fragment", "Access granted.");
+                // Navigate to the admin options fragment
+                Navigation.findNavController(view).navigate(R.id.action_adminFragment_to_adminOptionsFragment);
+                Log.d("Admin Fragment", "Access granted, navigating to options.");
             } else {
                 errorMessage.setText("Incorrect password.");
                 errorMessage.setVisibility(View.VISIBLE);

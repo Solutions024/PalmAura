@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:padding="16dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent">
+
+        <TextView
+            style="@style/TextAppearance.App.Headline"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:layout_marginBottom="24dp"
+            android:gravity="center"
+            android:text="Admin Options" />
+
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/key_sync_button"
+            style="@style/Widget.App.Button.Primary"
+            android:layout_height="64dp"
+            app:cornerRadius="16dp"
+            android:layout_width="match_parent"
+            android:text="Key Sync"
+            app:icon="@drawable/ic_login"
+            android:layout_marginBottom="16dp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/change_language_button"
+            style="@style/Widget.App.Button.Primary"
+            android:layout_height="64dp"
+            app:cornerRadius="16dp"
+            android:layout_width="match_parent"
+            android:text="Change Language"
+            app:icon="@drawable/ic_change_language"
+            android:layout_marginBottom="16dp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/change_password_button"
+            style="@style/Widget.App.Button.Primary"
+            android:layout_height="64dp"
+            app:cornerRadius="16dp"
+            android:layout_width="match_parent"
+            app:icon="@drawable/ic_change_password"
+            android:text="Change Password" />
+
+    </LinearLayout>
+
+</androidx.constraintlayout.widget.ConstraintLayout>

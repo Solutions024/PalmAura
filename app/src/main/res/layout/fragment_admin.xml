@@ -24,7 +24,7 @@
             android:layout_height="wrap_content"
             android:gravity="center"
             android:text="Admin Access"
-            android:textAppearance="@style/TextAppearance.Material3.DisplaySmall"
+            android:textAppearance="@style/TextAppearance.App.Headline"
             android:textColor="?attr/colorOnBackground"
             android:layout_marginBottom="8dp" />
 
@@ -34,7 +34,7 @@
             android:layout_height="wrap_content"
             android:gravity="center"
             android:text="Enter admin password to continue"
-            android:textAppearance="@style/TextAppearance.Material3.BodyLarge"
+            android:textAppearance="@style/TextAppearance.App.Body"
             android:textColor="?attr/colorOnSurfaceVariant"
             android:layout_marginBottom="32dp" />
 
@@ -72,7 +72,7 @@
             android:layout_width="match_parent"
             android:layout_height="64dp"
             android:text="Login as Admin"
-            android:textSize="18sp"
+            android:textAppearance="@style/TextAppearance.App.Body"
             app:cornerRadius="16dp"
             app:icon="@drawable/ic_login"
             app:iconGravity="end" />
