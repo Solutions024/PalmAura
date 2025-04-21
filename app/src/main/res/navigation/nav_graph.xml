@@ -13,7 +13,22 @@
     <fragment
         android:id="@+id/paymentFragment"
         android:name="com.palm.aura.ui.payment.PaymentFragment"
-        android:label="Payment"/>
+        android:label="Payment"
+        tools:layout="@layout/fragment_payment">
+        <action
+            android:id="@+id/action_paymentFragmentToPaymentScanFragment"
+            app:destination="@id/paymentScanFragment"
+            app:enterAnim="@anim/nav_default_enter_anim"
+            app:exitAnim="@anim/nav_default_exit_anim"
+            app:popEnterAnim="@anim/nav_default_pop_enter_anim"
+            app:popExitAnim="@anim/nav_default_pop_exit_anim" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/paymentScanFragment"
+        android:name="com.palm.aura.ui.payment.PaymentScanFragment"
+        android:label="Payment"
+        tools:layout="@layout/fragment_payment_scan" />
 
     <fragment
         android:id="@+id/registrationFragment"
@@ -32,7 +47,6 @@
             app:exitAnim="@anim/nav_default_exit_anim"
             app:popEnterAnim="@anim/nav_default_pop_enter_anim"
             app:popExitAnim="@anim/nav_default_pop_exit_anim" />
-
     </fragment>
 
     <fragment

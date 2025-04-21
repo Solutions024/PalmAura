@@ -14,7 +14,7 @@ import com.palm.aura.utils.ShimmerBorderCardView;
 
 public class RegistrationFragment extends Fragment {
     private TextView instructionsText;
-    private MaterialButton scanPalmButton;
+    private MaterialButton scanButton;
     private TextView qrCodeDisplay;
 
     @Nullable
@@ -23,13 +23,25 @@ public class RegistrationFragment extends Fragment {
         View view = inflater.inflate(R.layout.fragment_registration, container, false);
 
         instructionsText = view.findViewById(R.id.instructions_text);
-        scanPalmButton = view.findViewById(R.id.scan_button);
-        ShimmerBorderCardView shimmerCard = view.findViewById(R.id.cardView);
+        scanButton = view.findViewById(R.id.scan_button);
+        ShimmerBorderCardView shimmerCardView = view.findViewById(R.id.cardView);
 //        qrCodeDisplay = view.findViewById(R.id.qr_code_display);
 
-        scanPalmButton.setOnClickListener(v -> {
-            shimmerCard.startShimmer();
-        });
+        // Set up scan button
+        if (scanButton != null) {
+            scanButton.setOnClickListener(v -> {
+                // Change button text to show scanning in progress
+                scanButton.setText(R.string.scanning);
+                scanButton.setEnabled(false);
+
+                // Start the shimmer effect to indicate scanning
+                if (shimmerCardView != null) {
+                    shimmerCardView.startShimmer();
+                }
+
+                // start scanning process
+            });
+        }
 
         return view;
     }

@@ -6,6 +6,7 @@ import android.net.ConnectivityManager;
 import android.net.Network;
 import android.net.NetworkCapabilities;
 import android.os.Bundle;
+import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -34,7 +35,7 @@ public class HomeFragment extends Fragment {
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
         View view = inflater.inflate(R.layout.fragment_home, container, false);
-
+        Log.d("Home Activity", "Creating View Home Activity View");
         //Initializing Core Navigation Buttons
         MaterialButton btnPayment = view.findViewById(R.id.btn_payment);
         MaterialButton btnRegister = view.findViewById(R.id.btn_registration);
@@ -64,6 +65,7 @@ public class HomeFragment extends Fragment {
 
     @Override
     public void onResume() {
+        Log.d("Home Activity", "Resuming View Home Activity View");
         super.onResume();
         // Update connection status when fragment becomes visible
         updateConnectionStatus();
@@ -71,6 +73,7 @@ public class HomeFragment extends Fragment {
 
     @Override
     public void onDestroyView() {
+        Log.d("Home Activity", "Destroying View Home Activity View");
         super.onDestroyView();
         // Unregister network callback to prevent memory leaks
         if (connectivityManager != null && networkCallback != null) {
