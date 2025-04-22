@@ -1,0 +1,14 @@
+<network-security-config>
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="true">103.147.111.165</domain>
+        <domain includeSubdomains="true">192.168.222.236</domain>
+        <domain includeSubdomains="true">192.168.149.138</domain>
+        <domain includeSubdomains="true">192.168.68.100</domain>
+        <trust-anchors>
+            <!-- Trust the system's default CA certificates -->
+            <certificates src="system" />
+            <!-- Trust your custom CA certificate -->
+            <certificates src="@raw/public_ca" />
+        </trust-anchors>
+    </domain-config>
+</network-security-config>

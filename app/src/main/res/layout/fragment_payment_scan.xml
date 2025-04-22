@@ -80,14 +80,14 @@
             style="@style/Widget.App.Button.Primary"
             android:layout_width="match_parent"
             android:layout_height="64dp"
-            android:text="@string/start_scanning"
+            android:text="@string/start_scan_button_text"
             android:textAppearance="@style/TextAppearance.App.Body"
             app:cornerRadius="16dp"
             app:icon="@drawable/ic_fingerprint"
             app:iconGravity="textStart"
             app:iconSize="24dp"
             app:iconTint="?attr/colorOnPrimary"
-            android:contentDescription="@string/start_palm_scan" />
+            android:contentDescription="@string/start_scan_button_text" />
 
     </LinearLayout>
 </androidx.constraintlayout.widget.ConstraintLayout>

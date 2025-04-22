@@ -28,12 +28,12 @@ public class DeviceController {
     private final String TAG = "Device Controller";
 
     // Thread variables
-    private Handler mainHandler;
+    private final Handler mainHandler;
     private Thread mStreamThread;
     private final ExecutorService deviceThread = Executors.newSingleThreadExecutor();
 
     // Data Classes
-    private PalmServer palmServer;
+    private final PalmServer palmServer;
     private Palm leftPalm, rightPalm;
     private volatile float rgbRecognitionThreshold, irRecognitionThreshold;
 
@@ -63,9 +63,7 @@ public class DeviceController {
             return;
 
         IVeinshine veinShine = (IVeinshine) mDevice;
-
         Log.d(TAG, "Device SN: " + veinShine.getDeviceInfo().toString());
-
         algorithmStatus = EnableAlgorithmStatus.INITIALIZING;
         int ret = veinShine.enableDimPalm(this.modelPath);
         algorithmStatus = (ret == 0) ? EnableAlgorithmStatus.ENABLED : EnableAlgorithmStatus.DISABLED;
@@ -84,6 +82,15 @@ public class DeviceController {
                 this.palmServer.getServerHostname()
         );
 
+        Log.d(TAG, String.format(
+                "CompanyId=%s, SN=%s, IP=%s, Port=%s, Hostname=%s",
+                this.palmServer.getServerCompanyId(),
+                this.palmServer.getServerSn(),
+                this.palmServer.getServerIp(),
+                this.palmServer.getServerPort(),
+                this.palmServer.getServerHostname()
+        ));
+
         Log.d(
                 TAG,
                 "isPalmClientCreated: " + isPalmClientCreated
@@ -93,7 +100,7 @@ public class DeviceController {
     public void Open(IDevice device, int deviceIndex, Map<Long, IDevice> mRunningDevice, UsbMapTable.DeviceType deviceType)  {
         device.open(new IOpenCallback() {
             @Override
-            public void onDownloadPrepare() {
+            public void onOpenSuccess() {
                 mIsOpenCamera = true;
                 if (deviceIndex == 1) {
                     Log.d(TAG, "mDevice1");
@@ -114,7 +121,7 @@ public class DeviceController {
             @Override
             public void onDownloadSuccess() {}
             @Override
-            public void onOpenSuccess() {}
+            public void onDownloadPrepare() {}
         });
     }
 
@@ -131,9 +138,12 @@ public class DeviceController {
         Device.create(this.context, new OpenDeviceListener(callback), new DevicePermissionListener());
     }
 
+    public void closeDevice() {
+        Device.close(mDevice);
+    }
+
     public class OpenDeviceListener implements Device.DeviceListener {
         private static final String TAG = "OpenDeviceListener";
-
         private final DeviceOpenCallback callback;
 
         public OpenDeviceListener(DeviceOpenCallback callback) {
@@ -220,14 +230,13 @@ public class DeviceController {
         Log.d(TAG, "Palm Hand Type: " + frame.palmType);
     }
 
-    private void resetDeviceState() {
+    public void resetDeviceState() {
         mDevice = null;
         mIsOpenCamera = false;
         algorithmStatus = EnableAlgorithmStatus.DISABLED;
         mIsRunning = false;
     }
 
-    //getters and //setters
     public EnableAlgorithmStatus getAlgorithmStatus() {
         return this.algorithmStatus;
     }

@@ -36,6 +36,7 @@ public class PaymentScanFragment extends Fragment {
     private DeviceController deviceController;
 
     // Track the payment processing state
+    private boolean isScanning = false;
     private boolean isProcessingPayment = false;
     private Handler mainHandler;
 
@@ -73,7 +74,15 @@ public class PaymentScanFragment extends Fragment {
         // Set up scan button
         if (scanButton != null) {
             scanButton.setOnClickListener(v -> {
-                startScan();
+                if (isScanning) {
+                    stopScan();
+                    scanButton.setText(R.string.start_scan_button_text); // Set text back to "Scan"
+                    isScanning = false;
+                } else {
+                    startScan();
+                    scanButton.setText(R.string.stop_scan_button_text); // Set text to "Stop Scan"
+                    isScanning = true;
+                }
             });
         }
 
@@ -93,8 +102,8 @@ public class PaymentScanFragment extends Fragment {
             new PalmServer.Builder(
                     getString(R.string.PALM_SERVER_COMPANY_ID),
                     getString(R.string.PALM_SERVER_SN),
-                    getString(R.string.PALM_SERVER_PORT),
                     getString(R.string.PALM_SERVER_IP),
+                    getString(R.string.PALM_SERVER_PORT),
                     getString(R.string.PALM_SERVER_HOSTNAME)
             ).build(),
             requireContext().getFilesDir() + "/models/",
@@ -134,5 +143,9 @@ public class PaymentScanFragment extends Fragment {
                 Log.d(TAG, "DEVICE open Failed!");
             }
         });
+    }
+    private  void stopScan() {
+        this.deviceController.resetDeviceState();
+        this.deviceController.closeDevice();
     }
 }
