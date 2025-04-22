@@ -5,9 +5,12 @@ import android.os.Handler;
 import android.util.Log;
 
 import com.api.stream.Device;
+import com.api.stream.Frames;
 import com.api.stream.ICapturePalmCallback;
 import com.api.stream.IDevice;
 import com.api.stream.IOpenCallback;
+import com.api.stream.IStream;
+import com.api.stream.StreamType;
 import com.api.stream.bean.CaptureFrame;
 import com.api.stream.enumclass.EnumRecognitionType;
 import com.api.stream.enumclass.Hint;
@@ -21,10 +24,10 @@ import com.palm.aura.utils.PalmServer;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.stream.Stream;
 
 
 public class DeviceController {
-//    private final String TAG = getClass().getSimpleName();
     private final String TAG = "Device Controller";
 
     // Thread variables
@@ -42,6 +45,7 @@ public class DeviceController {
     private volatile boolean mIsRunning, mIsOpenCamera, mIsPaused, isPalmClientCreated;
     public enum EnableAlgorithmStatus { DISABLED, ENABLED, INITIALIZING }
     private volatile EnableAlgorithmStatus algorithmStatus = EnableAlgorithmStatus.DISABLED;
+    private StreamType activeStreamType = StreamType.INVALID_STREAM_TYPE;
 
     private final String modelPath;
     private final Context context;
@@ -52,6 +56,7 @@ public class DeviceController {
         this.palmServer = palmServer;
         this.modelPath = modelPath;
         this.context = context;
+        this.activeStreamType = StreamType.IR;
         Log.d(TAG, "Model path: " + modelPath);
     }
 
@@ -139,7 +144,21 @@ public class DeviceController {
     }
 
     public void closeDevice() {
-        Device.close(mDevice);
+//        Device.close(mDevice);
+        Log.d(TAG, "Mock Close Device!");
+    }
+
+    public void turnRedBlueBreath(){
+        if (mDevice != null)
+            ((IVeinshine) mDevice).setLedMode(17);
+    }
+    public void turnOnBlueLED() {
+        if (mDevice != null)
+            ((IVeinshine) mDevice).setLedMode(20);
+    }
+    public void turnOffLED() {
+        if (mDevice != null)
+            ((IVeinshine) mDevice).setLedMode(0);
     }
 
     public class OpenDeviceListener implements Device.DeviceListener {
@@ -206,9 +225,125 @@ public class DeviceController {
         }
     }
 
+    private void startStream() {
+        turnRedBlueBreath();
+        if (this.mStreamThread != null) {
+            Log.d(TAG, "Stream Thread pre-existing. Trying to close thread: " + this.mStreamThread.getName() + " | Thread ID: " + this.mStreamThread.getId());
+            stopStream();
+        }
+
+        if (mDevice == null) {
+            Log.d(TAG, "Device is null, cannot start stream.");
+            return;
+        }
+
+        this.mStreamThread = generateStreamThread(mDevice);
+        this.mStreamThread.start();
+        turnOnBlueLED();
+        Log.d(TAG, "Opened Stream Thread.");
+    }
+
+    private Thread generateStreamThread(IDevice device) {
+        return new Thread(() -> {
+            Log.d(TAG, "generateStreamThread started");
+
+            if (activeStreamType == StreamType.INVALID_STREAM_TYPE) {
+                Log.d(TAG, "Active Stream type is INVALID_STREAM_TYPE");
+                return;
+            }
+
+            Log.d(TAG, "Creating stream with type: " + activeStreamType);
+            IStream stream = device.createStream(activeStreamType);
+            if (stream == null) {
+                Log.e(TAG, "Failed to create stream");
+                return;
+            }
+
+            Log.d(TAG, "Allocating frames for the stream");
+            Frames frames = stream.allocateFrames();
+
+            Log.d(TAG, "Starting the stream");
+            if (stream.start() != 0) {
+                Log.e(TAG, "Failed to start the stream");
+                return;
+            }
+
+            Log.d(TAG, "Stream started successfully");
+            mIsRunning = true;
+
+            try {
+                while (mIsRunning) {
+                    if (mIsPaused) {
+                        Log.d(TAG, "Streaming paused, sleeping...");
+                        Thread.sleep(2500);
+                        continue;
+                    }
+
+                    // You may want to add logic here to retrieve/process frames
+                    // Log.d(TAG, "Processing frame...");
+
+                }
+            } catch (InterruptedException e) {
+                Log.e(TAG, "Stream interrupted", e);
+            } finally {
+                Log.d(TAG, "Cleaning up: stopping stream and destroying resources");
+                rightPalm = leftPalm = null;
+                stream.stop();
+                device.destroyStream(stream);
+                Log.d(TAG, "Stream stopped and destroyed");
+                Log.d(TAG, "generateStreamThread exiting");
+            }
+        });
+    }
+
+
+    public void stopStream() {
+        turnRedBlueBreath();
+        this.mIsRunning = false;
+
+        if (mStreamThread == null) {
+            Log.e(TAG, "Stream Thread is null.");
+            cleanUp();
+            return;
+        }
+
+        if (!mStreamThread.isAlive()) {
+            Log.e(TAG, "Stream Thread is not alive.");
+            cleanUp();
+            return;
+        }
+
+        Log.e(TAG, "Waiting for the Stream Thread to finish...");
+        Log.e(TAG, "Stopping Thread - " + mStreamThread.getName() + " | Thread ID: " + mStreamThread.getId());
+
+        try {
+            mStreamThread.join();
+            Log.e(TAG, "Stream Thread has finished. " + mStreamThread.getName() + " | Thread ID: " + mStreamThread.getId());
+        } catch (InterruptedException e) {
+            Log.e(TAG, "Thread was interrupted while waiting for it to finish.", e);
+        }
+
+        cleanUp();
+    }
+
+    private void cleanUp() {
+        this.leftPalm = null;
+        this.rightPalm = null;
+        turnOffLED();
+    }
+
     public void startScan() {
+        startStream();
         int ret = ((IVeinshine) mDevice).capturePalm(mPalmCallback, 5000);
         Log.d(TAG, "capturePalm ret:" + ret);
+    }
+
+    public void stopScan() {
+        if(mDevice == null)
+            return;
+        stopStream();
+        resetDeviceState();
+        closeDevice();
     }
 
     public final ICapturePalmCallback mPalmCallback = new ICapturePalmCallback() {
@@ -222,7 +357,7 @@ public class DeviceController {
 
         @Override
         public void onCapturePalmHint(Hint hint) {
-
+            Log.d(TAG, String.valueOf(hint));
         }
     };
 

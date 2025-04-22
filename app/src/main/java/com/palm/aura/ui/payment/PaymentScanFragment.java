@@ -144,8 +144,7 @@ public class PaymentScanFragment extends Fragment {
             }
         });
     }
-    private  void stopScan() {
-        this.deviceController.resetDeviceState();
-        this.deviceController.closeDevice();
+    private void stopScan() {
+        this.deviceController.stopScan();
     }
 }
