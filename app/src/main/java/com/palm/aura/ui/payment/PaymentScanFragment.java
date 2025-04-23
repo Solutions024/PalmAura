@@ -14,11 +14,11 @@ import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
-import androidx.navigation.fragment.NavHostFragment;
 
 import com.google.android.material.button.MaterialButton;
 import com.palm.aura.R;
 import com.palm.aura.device.DeviceController;
+import com.api.stream.StreamType;
 import com.palm.aura.utils.PalmServer;
 import com.palm.aura.utils.ShimmerBorderCardView;
 
@@ -98,17 +98,20 @@ public class PaymentScanFragment extends Fragment {
     private void initializeDeviceController() {
         Log.d(TAG, "Initializing device controller");
         deviceController = new DeviceController(
-            mainHandler,
-            new PalmServer.Builder(
-                    getString(R.string.PALM_SERVER_COMPANY_ID),
-                    getString(R.string.PALM_SERVER_SN),
-                    getString(R.string.PALM_SERVER_IP),
-                    getString(R.string.PALM_SERVER_PORT),
-                    getString(R.string.PALM_SERVER_HOSTNAME)
-            ).build(),
-            requireContext().getFilesDir() + "/models/",
-            requireContext()
+                mainHandler,
+                new PalmServer.Builder(
+                        getString(R.string.PALM_SERVER_COMPANY_ID),
+                        getString(R.string.PALM_SERVER_SN),
+                        getString(R.string.PALM_SERVER_IP),
+                        getString(R.string.PALM_SERVER_PORT),
+                        getString(R.string.PALM_SERVER_HOSTNAME)
+                ).build(),
+                requireContext().getFilesDir() + "/models/",
+                requireContext()
         );
+
+        // Set the stream type to IR as specified in the updated DeviceController
+        deviceController.setActiveStreamType(StreamType.IR);
     }
 
     private void startScan() {
@@ -118,17 +121,18 @@ public class PaymentScanFragment extends Fragment {
         this.deviceController.openDevice(new DeviceController.DeviceOpenCallback() {
             @Override
             public void onDeviceOpenSuccess() {
-                if (deviceController.getAlgorithmStatus() != DeviceController.EnableAlgorithmStatus.ENABLED) {
+                // Updated to match the new DeviceController API
+                if (deviceController.getAlgorithmStatus() != DeviceController.AlgorithmStatus.ENABLED) {
                     Toast.makeText(requireContext(), "Algorithm Init Failed!", Toast.LENGTH_LONG).show();
                     return;
                 }
 
-                if (!deviceController.getIsPalmClientCreated()) {
+                if (!deviceController.isPalmClientCreated()) {
                     Toast.makeText(requireContext(), "Server Conn Failed!", Toast.LENGTH_LONG).show();
                     return;
                 }
 
-                if (!deviceController.getIsMdeviceDefined()) {
+                if (!deviceController.isDeviceDefined()) {
                     Toast.makeText(requireContext(), "No Device Detected", Toast.LENGTH_LONG).show();
                     return;
                 }
@@ -144,7 +148,16 @@ public class PaymentScanFragment extends Fragment {
             }
         });
     }
+
     private void stopScan() {
         this.deviceController.stopScan();
+    }
+
+    @Override
+    public void onDestroy() {
+        super.onDestroy();
+        if (deviceController != null) {
+            deviceController.release();
+        }
     }
 }
