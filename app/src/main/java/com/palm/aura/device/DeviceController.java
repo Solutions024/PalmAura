@@ -368,7 +368,6 @@ public class DeviceController {
      */
     private void startStream() {
         turnRedBlueBreath();
-
         stopStreamIfRunning();
 
         if (device == null) {
@@ -378,7 +377,7 @@ public class DeviceController {
 
         streamThread = createStreamThread(device);
         streamThread.setName("PalmStreamThread");
-        streamThread.start();
+
         turnOnBlueLED();
 
         Log.d(TAG, "Stream started with thread ID: " + streamThread.getId());
@@ -413,7 +412,10 @@ public class DeviceController {
      * @return A new thread for handling the stream
      */
     private Thread createStreamThread(IDevice device) {
-        return new Thread(() -> {
+        final Object streamLock = new Object();
+        final AtomicBoolean streamReady = new AtomicBoolean(false);
+
+        Thread thread = new Thread(() -> {
             Log.d(TAG, "Stream thread started");
 
             if (activeStreamType == StreamType.INVALID_STREAM_TYPE) {
@@ -443,16 +445,19 @@ public class DeviceController {
                 }
 
                 Log.d(TAG, "Stream started successfully");
+
+                // Signal that the stream is ready
+                synchronized (streamLock) {
+                    streamReady.set(true);
+                    streamLock.notifyAll();
+                }
+
                 isRunning.set(true);
 
                 while (isRunning.get()) {
                     if (isPaused.get()) {
                         Thread.sleep(STREAM_PAUSE_SLEEP_MS);
-                        continue;
                     }
-
-                    // Frame processing would occur here
-                    // This is handled by the callback registered in capturePalm
                 }
             } catch (InterruptedException e) {
                 Log.w(TAG, "Stream thread interrupted", e);
@@ -462,8 +467,6 @@ public class DeviceController {
             } finally {
                 Log.d(TAG, "Cleaning up stream resources");
                 clearPalmData();
-
-                // Clean up stream resources
                 if (stream != null) {
                     try {
                         stream.stop();
@@ -474,9 +477,23 @@ public class DeviceController {
                     }
                 }
             }
-
-            Log.d(TAG, "Stream thread exiting");
         });
+
+        // Start the thread
+        thread.start();
+
+        // Wait for stream to be ready with timeout
+        synchronized (streamLock) {
+            if (!streamReady.get()) {
+                try {
+                    streamLock.wait(2000); // Wait up to 2 seconds
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+            }
+        }
+        Log.d(TAG, "Stream thread exiting");
+        return thread;
     }
 
     /**
@@ -512,6 +529,14 @@ public class DeviceController {
         try {
             Log.d(TAG, "Starting palm scan");
             startStream();
+
+            // Add a small delay to ensure stream is fully initialized
+            try {
+                Thread.sleep(500);
+            } catch (InterruptedException e) {
+                Log.e(TAG, "Interrupted while waiting for stream initialization");
+                Thread.currentThread().interrupt();
+            }
 
             int result = ((IVeinshine) device).capturePalm(palmCallback, CAPTURE_TIMEOUT_MS);
             Log.d(TAG, "Palm capture initiated with result: " + result);
