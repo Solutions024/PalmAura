@@ -40,6 +40,7 @@ public class DeviceController {
     private final Handler mainHandler;
     private Thread streamThread;
     private final ExecutorService deviceThread = Executors.newSingleThreadExecutor();
+    private PalmCaptureListener palmCaptureListener;
 
     // Data classes
     private final PalmServer palmServer;
@@ -73,7 +74,6 @@ public class DeviceController {
         this.palmServer = palmServer;
         this.modelPath = modelPath;
         this.context = context;
-
         Log.d(TAG, "Initialized DeviceController with model path: " + modelPath);
     }
 
@@ -186,6 +186,14 @@ public class DeviceController {
     public interface DeviceOpenCallback {
         void onDeviceOpenSuccess();
         void onDeviceOpenFailed();
+    }
+
+    /**
+     * Listener interface for palm capture.
+     */
+    public interface PalmCaptureListener {
+        void onPalmCaptured(CaptureFrame captureFrame);
+        void onPalmHint(Hint hint);
     }
 
     /**
@@ -576,12 +584,15 @@ public class DeviceController {
                 return;
             }
 
+            if (palmCaptureListener == null) {
+                Log.d(TAG, "Palm capture listener not set");
+                return;
+            }
+
             try {
                 rgbRecognitionThreshold = ((IVeinshine) device).getRecognitionThreshold(EnumRecognitionType.RGB);
                 irRecognitionThreshold = ((IVeinshine) device).getRecognitionThreshold(EnumRecognitionType.IR);
-
-                Log.d(TAG, "Recognition thresholds - RGB: " + rgbRecognitionThreshold + ", IR: " + irRecognitionThreshold);
-                handleCapture(captureFrame);
+                palmCaptureListener.onPalmCaptured(captureFrame);
             } catch (Exception e) {
                 Log.e(TAG, "Error processing capture frame: " + e.getMessage(), e);
             }
@@ -589,20 +600,18 @@ public class DeviceController {
 
         @Override
         public void onCapturePalmHint(Hint hint) {
-            if (hint == Hint.NO_PALM_DETECTED)
-                return;
-            Log.d(TAG, "Palm capture hint: " + hint);
+            if (palmCaptureListener != null && hint != Hint.NO_PALM_DETECTED) {
+                palmCaptureListener.onPalmHint(hint);
+                Log.d(TAG, "Palm capture hint: " + hint);
+            }
         }
     };
 
     /**
-     * Handles a captured palm frame.
-     *
-     * @param frame The captured frame
+     * Sets the palm capture listener.
      */
-    public void handleCapture(CaptureFrame frame) {
-        Log.d(TAG, "Palm Hand Type: " + frame.palmType);
-        // Implement palm processing logic here
+    public void setPalmCaptureListener(PalmCaptureListener listener) {
+        this.palmCaptureListener = listener;
     }
 
     /**

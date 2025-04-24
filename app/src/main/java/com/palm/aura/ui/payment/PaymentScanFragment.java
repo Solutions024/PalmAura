@@ -15,6 +15,8 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 
+import com.api.stream.bean.CaptureFrame;
+import com.api.stream.enumclass.Hint;
 import com.google.android.material.button.MaterialButton;
 import com.palm.aura.R;
 import com.palm.aura.device.DeviceController;
@@ -25,7 +27,7 @@ import com.palm.aura.utils.ShimmerBorderCardView;
 import java.math.BigDecimal;
 import java.util.Locale;
 
-public class PaymentScanFragment extends Fragment {
+public class PaymentScanFragment extends Fragment implements DeviceController.PalmCaptureListener {
     private static final String TAG = "PaymentScanFragment";
     public static final String ARG_AMOUNT = "payment_amount";
 
@@ -112,6 +114,7 @@ public class PaymentScanFragment extends Fragment {
 
         // Set the stream type to IR as specified in the updated DeviceController
         deviceController.setActiveStreamType(StreamType.IR);
+        deviceController.setPalmCaptureListener(this);
     }
 
     private void startScan() {
@@ -139,6 +142,7 @@ public class PaymentScanFragment extends Fragment {
 
                 isProcessingPayment = true;
                 deviceController.startScan();
+                shimmerCardView.startShimmer();
                 Log.d(TAG, "DEVICE Opened Successfully");
             }
 
@@ -151,6 +155,7 @@ public class PaymentScanFragment extends Fragment {
 
     private void stopScan() {
         this.deviceController.stopScan();
+        this.shimmerCardView.stopShimmer();
     }
 
     @Override
@@ -159,5 +164,15 @@ public class PaymentScanFragment extends Fragment {
         if (deviceController != null) {
             deviceController.release();
         }
+    }
+
+    @Override
+    public void onPalmCaptured(CaptureFrame captureFrame) {
+        Log.d(TAG, "Captured Palm - Hand Type: " + captureFrame.palmType);
+    }
+
+    @Override
+    public void onPalmHint(Hint hint) {
+        Log.d(TAG, "Hint: " + hint.toString());
     }
 }

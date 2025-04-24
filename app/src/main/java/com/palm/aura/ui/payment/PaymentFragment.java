@@ -23,7 +23,6 @@ import java.math.RoundingMode;
 import java.util.Locale;
 
 public class PaymentFragment extends Fragment implements PaymentScanListener {
-
     private static final BigDecimal MIN_AMOUNT = BigDecimal.valueOf(5.00);
     private static final String TAG = "PaymentFragment";
 

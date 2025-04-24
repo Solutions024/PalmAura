@@ -24,4 +24,18 @@
     <string name="payment_amount_instructions">Please scan your palm to confirm payment of BDT %s</string>
     <string name="scanning">Scanning…</string>
     <string name="payment_successful_format">Payment of BDT %s successful!\nTransaction ID: %s</string>
+    <string name="connecting_text">Connecting....</string>
+
+    <string name="processing_payment">Processing Payment</string>
+    <string name="please_wait_a_moment">Your transaction is being processed</string>
+    <string name="transaction_details">Transaction Details</string>
+    <string name="date">Date</string>
+    <string name="verifying_payment">Verifying your information</string>
+    <string name="authorizing_transaction">Authorizing transaction</string>
+    <string name="payment_successful">Payment Successful</string>
+    <string name="transaction_id">Tran ID</string>
+    <string name="done">Go To Home</string>
+    <string name="payment_failure_message">Payment Failed</string>
+    <string name="payment_failed">Payment Failed</string>
+    <string name="try_again">Go To Home</string>
 </resources>
