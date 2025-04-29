@@ -1,8 +1,12 @@
 package com.palm.aura.ui.payment;
 
+import static android.os.SystemClock.sleep;
+
+import android.content.Context;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -15,6 +19,9 @@ import androidx.navigation.Navigation;
 
 import com.airbnb.lottie.LottieAnimationView;
 import com.palm.aura.R;
+import com.palm.aura.data.Palm;
+import com.palm.aura.data.PaymentDetails;
+import com.palm.aura.data.User;
 
 import java.text.SimpleDateFormat;
 import java.util.Date;
@@ -24,100 +31,114 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 public class PaymentLoadingFragment extends Fragment {
+
+    public static final String ARG_AMOUNT = "payment_amount";
+    public static final String ARG_CURRENCY = "payment_currency";
+    public static final String ARG_PALM = "payment_palm";
+
+    private static final String DEFAULT_AMOUNT = "0.00";
+    private static final String DEFAULT_CURRENCY = "USD";
+    private static final String TAG = "PaymentLoadingFragment";
+
     private LottieAnimationView loadingAnimation;
     private TextView loadingText;
     private TextView amountValue;
     private TextView dateValue;
 
-    @Nullable
+    private PaymentDetails paymentDetails;
+
+    private final Handler mainHandler = new Handler(Looper.getMainLooper());
+    private final ExecutorService executor = Executors.newSingleThreadExecutor();
+
     @Override
-    public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
-        return inflater.inflate(R.layout.fragment_payment_loading, container, false);
+    public void onCreate(@Nullable Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        Log.d(TAG, "onCreate: Fragment created");
+        initializeArguments();
     }
 
-    @Override
-    public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
-        super.onViewCreated(view, savedInstanceState);
+    private void initializeArguments() {
+        Bundle args = getArguments();
+        if (args == null) {
+            Log.e(TAG, "initializeArguments: Missing arguments");
+            throw new IllegalArgumentException("PaymentLoadingFragment requires arguments.");
+        }
 
-        // Initialize views
+        String amount = args.getString(ARG_AMOUNT, DEFAULT_AMOUNT);
+        String currency = args.getString(ARG_CURRENCY, DEFAULT_CURRENCY);
+        Palm palm = (Palm) args.get(ARG_PALM);
+
+
+        if (amount == null || currency == null) {
+            Log.e(TAG, "initializeArguments: Amount or currency is null");
+            throw new IllegalArgumentException("Amount and currency must be provided.");
+        }
+
+        paymentDetails = PaymentDetails.createPaymentDetails(amount, currency, palm, null, null);
+        Log.d(TAG, "initializeArguments: Loaded arguments - Amount: " + amount + ", Currency: " + currency);
+    }
+
+    @Nullable
+    @Override
+    public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
+                             @Nullable Bundle savedInstanceState) {
+        Log.d(TAG, "onCreateView: Inflating layout");
+        View view = inflater.inflate(R.layout.fragment_payment_loading, container, false);
+        setupUI(view);
+        return view;
+    }
+
+    private void setupUI(View view) {
         loadingAnimation = view.findViewById(R.id.loading_animation);
         loadingText = view.findViewById(R.id.loading_text);
         amountValue = view.findViewById(R.id.amount_value);
         dateValue = view.findViewById(R.id.date_value);
 
-        // Set up animation
         loadingAnimation.setAnimation(R.raw.payment_processing_animation);
         loadingAnimation.playAnimation();
-
-        // Set transaction details
-        setupTransactionDetails();
-
-        // Start processing in background
-        processPaymentInBackground();
+        Log.d(TAG, "setupUI: Animation started");
     }
 
-    private void setupTransactionDetails() {
-        // Get amount from arguments
-        Bundle args = getArguments();
-        if (args != null) {
-            String amount = args.getString("amount", "0.00");
-            String currency = args.getString("currency", "USD");
-
-            // Format and display amount
-            amountValue.setText(String.format("%s %s", currency, amount));
-
-            // Set current date
-            SimpleDateFormat dateFormat = new SimpleDateFormat("MMM dd, yyyy", Locale.getDefault());
-            String currentDate = dateFormat.format(new Date());
-            dateValue.setText(currentDate);
-        }
+    @Override
+    public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
+        super.onViewCreated(view, savedInstanceState);
+        Log.d(TAG, "onViewCreated: Setting up transaction details and starting process");
+        showTransactionDetails();
+        startPaymentProcess();
     }
 
-    private void processPaymentInBackground() {
-        // Get payment details from arguments
-        Bundle args = getArguments();
-        String amount = "0.00";
-        String currency = "USD";
+    private void showTransactionDetails() {
+        String formattedAmount = String.format(
+                Locale.US, "%s %s", paymentDetails.getCurrency(), paymentDetails.getAmount()
+        );
+        amountValue.setText(formattedAmount);
 
-        if (args != null) {
-            amount = args.getString("amount", "0.00");
-            currency = args.getString("currency", "USD");
-        }
+        String formattedDate = new SimpleDateFormat(
+                "MMM dd, yyyy", Locale.getDefault()
+        ).format(new Date());
+        dateValue.setText(formattedDate);
 
-        // Create payment details object
-        final PaymentDetails paymentDetails = new PaymentDetails(amount, currency);
+        Log.d(TAG, "showTransactionDetails: Displayed Amount: " + formattedAmount + ", Date: " + formattedDate);
+    }
 
-        // Process in background
-        ExecutorService executor = Executors.newSingleThreadExecutor();
-        Handler handler = new Handler(Looper.getMainLooper());
-
+    private void startPaymentProcess() {
+        Log.d(TAG, "startPaymentProcess: Beginning simulated payment steps");
         executor.execute(() -> {
-            // Update UI to show processing status
-            handler.post(() -> {
-                loadingText.setText(R.string.verifying_payment);
-            });
-
-            // First delay to simulate processing
+            updateLoadingText(R.string.verifying_payment);
+            Log.d(TAG, "startPaymentProcess: Verifying payment...");
             sleep(1500);
 
-            // Update UI to show authorization
-            handler.post(() -> {
-                loadingText.setText(R.string.authorizing_transaction);
-            });
-
-            // Second delay to simulate authorization
+            updateLoadingText(R.string.authorizing_transaction);
+            Log.d(TAG, "startPaymentProcess: Authorizing transaction...");
             sleep(1500);
 
-            // Perform payment processing
             boolean paymentSuccess = processPayment(paymentDetails);
-
-            // Add a small delay before showing result
+            Log.d(TAG, "startPaymentProcess: Payment processing result: " + (paymentSuccess ? "Success" : "Failure"));
             sleep(500);
 
-            // Navigate to appropriate screen
-            handler.post(() -> {
+            mainHandler.post(() -> {
                 if (paymentSuccess) {
-                    navigateToSuccessScreen(paymentDetails);
+                    navigateToSuccessScreen();
                 } else {
                     navigateToFailureScreen();
                 }
@@ -125,58 +146,40 @@ public class PaymentLoadingFragment extends Fragment {
         });
     }
 
-    private void sleep(long millis) {
-        try {
-            Thread.sleep(millis);
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-        }
+    private void updateLoadingText(int stringResId) {
+        mainHandler.post(() -> {
+            loadingText.setText(stringResId);
+            Log.d(TAG, "updateLoadingText: Updated loading text to: " + getString(stringResId));
+        });
     }
 
     private boolean processPayment(PaymentDetails details) {
-        // Your actual payment processing logic here
-        // This is a placeholder - replace with your actual implementation
-        return true; // Simulate success
+        // TODO: Implement payment processing logic
+        Log.d(TAG, "processPayment: Simulating payment processing for " + details.getAmount() + " " + details.getCurrency());
+        return paymentDetails.getPalm().getPalmType() == 1;
     }
 
-    private void navigateToSuccessScreen(PaymentDetails details) {
-        // Create bundle with transaction details for success screen
+    private void navigateToSuccessScreen() {
         Bundle bundle = new Bundle();
-        bundle.putString("amount", details.getAmount());
-        bundle.putString("currency", details.getCurrency());
-        bundle.putString("transactionId", generateTransactionId());
+        bundle.putString(ARG_AMOUNT, paymentDetails.getAmount());
+        bundle.putString(ARG_CURRENCY, paymentDetails.getCurrency());
+        String transactionId = generateTransactionId();
+        bundle.putString("transactionId", transactionId);
 
-        // Navigate to success screen
+        Log.d(TAG, "navigateToSuccessScreen: Navigating to success screen with transactionId: " + transactionId);
         Navigation.findNavController(requireView())
                 .navigate(R.id.action_paymentLoadingFragment_to_paymentSuccessFragment, bundle);
     }
 
     private void navigateToFailureScreen() {
+        Log.d(TAG, "navigateToFailureScreen: Navigating to failure screen");
         Navigation.findNavController(requireView())
                 .navigate(R.id.action_paymentLoadingFragment_to_paymentFailureFragment);
     }
 
     private String generateTransactionId() {
-        // Generate a random transaction ID for demo purposes
-        return "TRX" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
-    }
-
-    // Simple class to hold payment details
-    private static class PaymentDetails {
-        private final String amount;
-        private final String currency;
-
-        public PaymentDetails(String amount, String currency) {
-            this.amount = amount;
-            this.currency = currency;
-        }
-
-        public String getAmount() {
-            return amount;
-        }
-
-        public String getCurrency() {
-            return currency;
-        }
+        String trxId = "TRX" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
+        Log.d(TAG, "generateTransactionId: Generated transaction ID: " + trxId);
+        return trxId;
     }
 }

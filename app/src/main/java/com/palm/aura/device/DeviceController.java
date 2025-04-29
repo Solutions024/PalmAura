@@ -18,7 +18,7 @@ import com.api.stream.manager.DtUsbDevice;
 import com.api.stream.manager.DtUsbManager;
 import com.api.stream.manager.UsbMapTable;
 import com.api.stream.veinshine.IVeinshine;
-import com.palm.aura.user.Palm;
+import com.palm.aura.data.Palm;
 import com.palm.aura.utils.PalmServer;
 
 import java.util.Map;

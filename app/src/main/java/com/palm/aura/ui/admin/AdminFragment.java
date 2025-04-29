@@ -9,14 +9,17 @@ import android.view.ViewGroup;
 import android.widget.EditText;
 import android.widget.TextView;
 
-import com.google.android.material.button.MaterialButton;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.navigation.Navigation;
+
+import com.google.android.material.button.MaterialButton;
 import com.palm.aura.R;
 
 public class AdminFragment extends Fragment {
+
+    private static final String TAG = "AdminFragment";
 
     private EditText passwordInput;
     private MaterialButton submitButton;
@@ -24,40 +27,48 @@ public class AdminFragment extends Fragment {
 
     @Nullable
     @Override
-    public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
-        Log.d("Admin Fragment", "onCreateView called!");
+    public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
+                             @Nullable Bundle savedInstanceState) {
+        Log.d(TAG, "onCreateView called");
+
         View view = inflater.inflate(R.layout.fragment_admin, container, false);
-
-        passwordInput = view.findViewById(R.id.admin_password_input);
-        submitButton = view.findViewById(R.id.admin_submit_button);
-        errorMessage = view.findViewById(R.id.error_message);
-
-        submitButton.setOnClickListener(v -> {
-            String enteredPassword = passwordInput.getText().toString();
-
-            if (TextUtils.isEmpty(enteredPassword)) {
-                errorMessage.setText("Password cannot be empty.");
-                errorMessage.setVisibility(View.VISIBLE);
-                return;
-            }
-
-            if (verifyAdminPassword(enteredPassword)) {
-                errorMessage.setVisibility(View.GONE);
-                // Navigate to the admin options fragment
-                Navigation.findNavController(view).navigate(R.id.action_adminFragment_to_adminOptionsFragment);
-                Log.d("Admin Fragment", "Access granted, navigating to options.");
-            } else {
-                errorMessage.setText("Incorrect password.");
-                errorMessage.setVisibility(View.VISIBLE);
-            }
-        });
-
+        initViews(view);
+        setupListeners(view);
         return view;
     }
 
-    // Dummy method for now – you can later integrate a real secure method here
+    private void initViews(View view) {
+        passwordInput = view.findViewById(R.id.admin_password_input);
+        submitButton = view.findViewById(R.id.admin_submit_button);
+        errorMessage = view.findViewById(R.id.error_message);
+    }
+
+    private void setupListeners(View view) {
+        submitButton.setOnClickListener(v -> handlePasswordSubmission(view));
+    }
+
+    private void handlePasswordSubmission(View view) {
+        String password = passwordInput.getText().toString().trim();
+
+        if (TextUtils.isEmpty(password)) {
+            showError(getString(R.string.error_password_empty));
+        } else if (verifyAdminPassword(password)) {
+            errorMessage.setVisibility(View.GONE);
+            Log.d(TAG, "Access granted. Navigating to AdminOptionsFragment.");
+            Navigation.findNavController(view)
+                    .navigate(R.id.action_adminFragment_to_adminOptionsFragment);
+        } else {
+            showError(getString(R.string.error_password_incorrect));
+        }
+    }
+
+    private void showError(String message) {
+        errorMessage.setText(message);
+        errorMessage.setVisibility(View.VISIBLE);
+    }
+
     private boolean verifyAdminPassword(String password) {
-        // Replace with proper secure checking logic (e.g., encrypted shared prefs)
+        // TODO: Replace with secure password validation logic
         return "admin123".equals(password);
     }
 }

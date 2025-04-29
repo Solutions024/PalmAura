@@ -37,5 +37,10 @@
     <string name="done">Go To Home</string>
     <string name="payment_failure_message">Payment Failed</string>
     <string name="payment_failed">Payment Failed</string>
-    <string name="try_again">Go To Home</string>
+    <string name="try_again">Try Again</string>
+    <string name="error_password_empty">Password Empty!</string>
+    <string name="error_password_incorrect">Wrong Password!</string>
+    <string name="error_details">error details</string>
+    <string name="go_to_home">Home</string>
+    <string name="view_receipt">View Details</string>
 </resources>

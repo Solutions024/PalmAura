@@ -30,4 +30,6 @@
 
     <color name="outline">#A08D7F</color>
     <color name="outline_variant">#52443C</color>
+
+    <color name="success">#3FFF00</color>
 </resources>

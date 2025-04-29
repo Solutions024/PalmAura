@@ -23,76 +23,82 @@ import java.math.RoundingMode;
 import java.util.Locale;
 
 public class PaymentFragment extends Fragment implements PaymentScanListener {
-    private static final BigDecimal MIN_AMOUNT = BigDecimal.valueOf(5.00);
+
     private static final String TAG = "PaymentFragment";
+    private static final BigDecimal MIN_AMOUNT = BigDecimal.valueOf(5.00);
+
+    private EditText amountInput;
+    private MaterialButton nextButton;
+    private TextView promptText;
 
     @Nullable
     @Override
-    public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
-        Log.d(TAG, "Creating View");
+    public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
+                             @Nullable Bundle savedInstanceState) {
+        Log.d(TAG, "Creating PaymentFragment view");
 
         View view = inflater.inflate(R.layout.fragment_payment, container, false);
-
-        EditText amountInput = view.findViewById(R.id.amount_input);
-        MaterialButton nextButton = view.findViewById(R.id.next_button);
-        TextView promptText = view.findViewById(R.id.scan_prompt);
-
-        nextButton.setOnClickListener(v -> handleAmountNextButton(amountInput, promptText));
-
+        initViews(view);
+        setupListeners();
         return view;
     }
 
-    private void handleAmountNextButton(EditText amountInput, TextView promptText) {
-        String strAmount = amountInput.getText().toString().trim();
+    private void initViews(View view) {
+        amountInput = view.findViewById(R.id.amount_input);
+        nextButton = view.findViewById(R.id.next_button);
+        promptText = view.findViewById(R.id.scan_prompt);
+    }
+
+    private void setupListeners() {
+        nextButton.setOnClickListener(v -> handleNextButtonClick());
+    }
+
+    private void handleNextButtonClick() {
+        String input = amountInput.getText().toString().trim();
 
         try {
-            BigDecimal amount = new BigDecimal(strAmount).setScale(2, RoundingMode.HALF_UP);
-            promptText.setVisibility(View.VISIBLE);
+            BigDecimal amount = new BigDecimal(input).setScale(2, RoundingMode.HALF_UP);
 
             if (amount.compareTo(MIN_AMOUNT) < 0) {
-                promptText.setText(getString(R.string.error_minimum_amount, String.format(Locale.US, "%.2f", MIN_AMOUNT)));
+                showError(getString(R.string.error_minimum_amount,
+                        String.format(Locale.US, "%.2f", MIN_AMOUNT)));
             } else {
-                // Launch the scan fragment
+                promptText.setVisibility(View.GONE);
                 amountInput.setText("");
-                navigateToScanFragment(amount);
+                navigateToScanScreen(amount);
             }
         } catch (NumberFormatException e) {
-            promptText.setVisibility(View.VISIBLE);
-            promptText.setText(R.string.error_invalid_amount);
+            showError(getString(R.string.error_invalid_amount));
         }
     }
 
-    private void navigateToScanFragment(BigDecimal amount) {
-        // Create bundle to pass data
+    private void showError(String message) {
+        promptText.setText(message);
+        promptText.setVisibility(View.VISIBLE);
+    }
+
+    private void navigateToScanScreen(BigDecimal amount) {
         Bundle args = new Bundle();
         args.putSerializable(PaymentScanFragment.ARG_AMOUNT, amount);
 
-        // Use Navigation Component to navigate
         NavController navController = NavHostFragment.findNavController(this);
         navController.navigate(R.id.action_paymentFragmentToPaymentScanFragment, args);
     }
 
-    // PaymentScanListener implementation
+    // PaymentScanListener methods
     @Override
     public void onScanCancelled() {
-        // Use Navigation Component to navigate back
         NavHostFragment.findNavController(this).popBackStack();
     }
 
     @Override
     public void onPaymentProcessed(BigDecimal amount, String transactionId) {
-        // Payment successful
-        Log.d(TAG, "Payment processed successfully: " + transactionId + " for amount " + amount);
+        Log.d(TAG, "Payment processed: " + transactionId + " | Amount: " + amount);
 
-        // Navigate back using Navigation Component
-        NavHostFragment.findNavController(this).popBackStack();
-
-        // Show success message
         String message = getString(R.string.payment_successful_format,
                 String.format(Locale.US, "%.2f", amount), transactionId);
         Toast.makeText(requireContext(), message, Toast.LENGTH_LONG).show();
 
-        // In a real app, you might navigate to a receipt or confirmation screen
-        // navigateToReceiptScreen(amount, transactionId);
+        NavHostFragment.findNavController(this).popBackStack();
     }
 }

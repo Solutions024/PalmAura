@@ -55,6 +55,8 @@
         <!-- Outline colors -->
         <item name="colorOutline">@color/outline</item>
         <item name="colorOutlineVariant">@color/outline_variant</item>
+
+        <item name="colorAccent">@color/success</item>
     </style>
 
 <!--    &lt;!&ndash; Widget style definitions &ndash;&gt;-->
