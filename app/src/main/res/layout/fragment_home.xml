@@ -7,17 +7,30 @@
     android:background="?attr/colorSurface"
     tools:context=".ui.home.HomeFragment">
 
-    <!-- Status Card - Modernized -->
+    <!-- Welcome Title -->
+    <TextView
+        android:id="@+id/welcomeTitle"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="24dp"
+        android:text="@string/welcome"
+        android:gravity="center"
+        android:textAppearance="@style/TextAppearance.App.Headline"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent" />
+
+    <!-- Status Card -->
     <com.google.android.material.card.MaterialCardView
         android:id="@+id/statusCard"
         style="@style/Widget.App.CardView.Outlined"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginHorizontal="16dp"
         android:layout_marginTop="16dp"
-        app:layout_constraintEnd_toEndOf="parent"
+        android:layout_marginHorizontal="16dp"
+        app:layout_constraintTop_toBottomOf="@id/welcomeTitle"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent">
+        app:layout_constraintEnd_toEndOf="parent">
 
         <androidx.constraintlayout.widget.ConstraintLayout
             android:layout_width="match_parent"
@@ -30,11 +43,11 @@
                 android:layout_width="24dp"
                 android:layout_height="24dp"
                 android:src="@drawable/ic_connection"
+                android:importantForAccessibility="no"
                 app:tint="?attr/colorPrimary"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toTopOf="parent"
-                app:layout_constraintBottom_toBottomOf="parent"
-                android:importantForAccessibility="no" />
+                app:layout_constraintBottom_toBottomOf="parent" />
 
             <TextView
                 android:id="@+id/statusText"
@@ -62,13 +75,13 @@
                 android:id="@+id/posIcon"
                 android:layout_width="24dp"
                 android:layout_height="24dp"
+                android:layout_marginEnd="12dp"
                 android:src="@drawable/ic_pos"
+                android:importantForAccessibility="no"
                 app:tint="?attr/colorPrimary"
                 app:layout_constraintEnd_toStartOf="@id/terminalName"
                 app:layout_constraintTop_toTopOf="parent"
-                app:layout_constraintBottom_toBottomOf="parent"
-                android:layout_marginEnd="12dp"
-                android:importantForAccessibility="no" />
+                app:layout_constraintBottom_toBottomOf="parent" />
 
             <TextView
                 android:id="@+id/terminalName"
@@ -82,86 +95,201 @@
         </androidx.constraintlayout.widget.ConstraintLayout>
     </com.google.android.material.card.MaterialCardView>
 
-    <!-- Main content container -->
-    <androidx.constraintlayout.widget.ConstraintLayout
+    <!-- Recent Transactions Title -->
+    <TextView
+        android:id="@+id/transactionsTitle"
         android:layout_width="0dp"
-        android:layout_height="0dp"
-        android:layout_marginHorizontal="24dp"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="32dp"
+        android:text="Recent Transactions"
+        android:textAppearance="@style/TextAppearance.App.BodySmall"
+        app:layout_constraintTop_toBottomOf="@id/statusCard"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/statusCard"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintWidth_max="480dp">
+        android:layout_marginHorizontal="24dp" />
 
-        <TextView
-            android:id="@+id/welcomeTitle"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="30dp"
-            android:gravity="center"
-            android:text="@string/welcome"
-            android:textAppearance="@style/TextAppearance.App.Headline"
-            app:layout_constraintBottom_toTopOf="@id/welcomeSubtitle"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintHorizontal_bias="1.0"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toTopOf="parent"
-            app:layout_constraintVertical_chainStyle="packed" />
-
-        <TextView
-            android:id="@+id/welcomeSubtitle"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:gravity="center"
-            android:text="Please select an option to continue"
-            android:textAppearance="@style/TextAppearance.App.Body"
-            android:layout_marginTop="8dp"
-            android:layout_marginBottom="48dp"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/welcomeTitle"
-            app:layout_constraintBottom_toTopOf="@id/buttonContainer" />
+    <!-- First Transaction Card -->
+    <com.google.android.material.card.MaterialCardView
+        android:id="@+id/transaction1Card"
+        style="@style/Widget.App.CardView.Outlined"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:layout_marginHorizontal="24dp"
+        app:layout_constraintTop_toBottomOf="@id/transactionsTitle"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent">
 
         <androidx.constraintlayout.widget.ConstraintLayout
-            android:id="@+id/buttonContainer"
-            android:layout_width="0dp"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="80dp"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/welcomeSubtitle"
-            app:layout_constraintBottom_toBottomOf="parent">
+            android:padding="16dp">
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btn_payment"
-                style="@style/Widget.App.Button.Primary"
-                android:layout_width="0dp"
-                android:layout_height="75dp"
-                android:text="@string/home_pymnt_btn_txt"
-                android:textAppearance="@style/TextAppearance.App.Body"
-                app:icon="@drawable/ic_payment"
-                app:iconGravity="textEnd"
+            <ImageView
+                android:id="@+id/transaction1Icon"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:src="@drawable/ic_payment"
+                android:importantForAccessibility="no"
+                app:tint="?attr/colorPrimary"
                 app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintTop_toTopOf="parent" />
+                app:layout_constraintTop_toTopOf="parent"
+                app:layout_constraintBottom_toBottomOf="parent" />
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btn_registration"
-                style="@style/Widget.App.Button.Outlined"
+            <TextView
+                android:id="@+id/transaction1Title"
                 android:layout_width="0dp"
-                android:layout_height="75dp"
-                android:text="@string/home_reg_btn_txt"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="16dp"
+                android:text="Payment Received"
                 android:textAppearance="@style/TextAppearance.App.Body"
-                android:layout_marginTop="16dp"
-                app:icon="@drawable/ic_registration"
-                app:iconGravity="textEnd"
-                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintStart_toEndOf="@id/transaction1Icon"
+                app:layout_constraintTop_toTopOf="parent"
+                app:layout_constraintEnd_toStartOf="@id/transaction1Amount" />
+
+            <TextView
+                android:id="@+id/transaction1Date"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="16dp"
+                android:text="Today, 14:30"
+                android:alpha="0.7"
+                android:textAppearance="@style/TextAppearance.App.BodySmall"
+                app:layout_constraintStart_toEndOf="@id/transaction1Icon"
+                app:layout_constraintTop_toBottomOf="@id/transaction1Title"
+                app:layout_constraintEnd_toStartOf="@id/transaction1Amount" />
+
+            <TextView
+                android:id="@+id/transaction1Amount"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="৳125.00"
+                android:textAppearance="@style/TextAppearance.App.BodySmall"
+                android:textStyle="bold"
                 app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintTop_toBottomOf="@id/btn_payment" />
+                app:layout_constraintTop_toTopOf="parent"
+                app:layout_constraintBottom_toBottomOf="parent" />
+
+            <TextView
+                android:id="@+id/transaction1Wallet"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="16dp"
+                android:text="0155****9904"
+                android:alpha="0.6"
+                android:textAppearance="@style/TextAppearance.App.BodySmall"
+                app:layout_constraintStart_toEndOf="@id/transaction1Icon"
+                app:layout_constraintTop_toBottomOf="@id/transaction1Date"/>
+
         </androidx.constraintlayout.widget.ConstraintLayout>
+    </com.google.android.material.card.MaterialCardView>
+
+    <!-- Second Transaction Card -->
+    <com.google.android.material.card.MaterialCardView
+        android:id="@+id/transaction2Card"
+        style="@style/Widget.App.CardView.Outlined"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:layout_marginHorizontal="24dp"
+        app:layout_constraintTop_toBottomOf="@id/transaction1Card"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent">
+
+        <androidx.constraintlayout.widget.ConstraintLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:padding="16dp">
+
+            <ImageView
+                android:id="@+id/transaction2Icon"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:src="@drawable/ic_registration"
+                android:importantForAccessibility="no"
+                app:tint="?attr/colorPrimary"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toTopOf="parent"
+                app:layout_constraintBottom_toBottomOf="parent" />
+
+            <TextView
+                android:id="@+id/transaction2Title"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="16dp"
+                android:text="New Registration"
+                android:textAppearance="@style/TextAppearance.App.Body"
+                app:layout_constraintStart_toEndOf="@id/transaction2Icon"
+                app:layout_constraintTop_toTopOf="parent"   />
+
+            <TextView
+                android:id="@+id/transaction2Date"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="16dp"
+                android:text="Yesterday, 09:15"
+                android:alpha="0.7"
+                android:textAppearance="@style/TextAppearance.App.BodySmall"
+                app:layout_constraintStart_toEndOf="@id/transaction2Icon"
+                app:layout_constraintTop_toBottomOf="@id/transaction2Title"/>
+
+            <TextView
+                android:id="@+id/transaction2Wallet"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="16dp"
+                android:text="0155****9904"
+                android:alpha="0.6"
+                android:textAppearance="@style/TextAppearance.App.BodySmall"
+                app:layout_constraintStart_toEndOf="@id/transaction2Icon"
+                app:layout_constraintTop_toBottomOf="@id/transaction2Date"/>
+
+        </androidx.constraintlayout.widget.ConstraintLayout>
+    </com.google.android.material.card.MaterialCardView>
+
+    <!-- Side-by-side Buttons -->
+    <androidx.constraintlayout.widget.ConstraintLayout
+        android:id="@+id/buttonContainer"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="32dp"
+        android:layout_marginHorizontal="24dp"
+        app:layout_constraintTop_toBottomOf="@id/transaction2Card"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_payment"
+            style="@style/Widget.App.Button.Primary"
+            android:layout_width="0dp"
+            android:layout_height="75dp"
+            android:text="@string/home_pymnt_btn_txt"
+            android:textAppearance="@style/TextAppearance.App.Body"
+            app:icon="@drawable/ic_payment"
+            app:iconGravity="textEnd"
+            android:layout_marginEnd="8dp"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintEnd_toStartOf="@id/btn_registration"
+            app:layout_constraintTop_toTopOf="parent"
+            app:layout_constraintHorizontal_weight="1" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_registration"
+            style="@style/Widget.App.Button.Outlined"
+            android:layout_width="0dp"
+            android:layout_height="75dp"
+            android:text="@string/home_reg_btn_txt"
+            android:textAppearance="@style/TextAppearance.App.Body"
+            app:icon="@drawable/ic_registration"
+            app:iconGravity="textEnd"
+            android:layout_marginStart="8dp"
+            app:layout_constraintStart_toEndOf="@id/btn_payment"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintTop_toTopOf="parent"
+            app:layout_constraintHorizontal_weight="1" />
     </androidx.constraintlayout.widget.ConstraintLayout>
 
-    <!-- Admin button -->
+    <!-- Admin FAB -->
     <com.google.android.material.floatingactionbutton.FloatingActionButton
         android:id="@+id/btn_admin"
         android:layout_width="wrap_content"
