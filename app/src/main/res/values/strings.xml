@@ -43,4 +43,7 @@
     <string name="error_details">error details</string>
     <string name="go_to_home">Home</string>
     <string name="view_receipt">View Details</string>
+    <string name="starting_scan_button_text">Starting…</string>
+
+
 </resources>
