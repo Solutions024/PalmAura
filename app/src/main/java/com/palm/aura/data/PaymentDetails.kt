@@ -13,7 +13,7 @@ class PaymentDetails private constructor(
     private val _transactionId: String,
     private val _timestamp: LocalDateTime,
     private val _amount: BigDecimal,
-    private val _currency: Currency,
+    private val _currency: String, // Changed from Currency to String
     private val _palm: Palm,
     private val _description: String?,
     private val _referenceNumber: String?
@@ -26,7 +26,7 @@ class PaymentDetails private constructor(
 
     // Getter for sensitive data with additional security consideration
     fun getAmount(): BigDecimal = _amount
-    fun getCurrency(): Currency = _currency
+    fun getCurrency(): String = _currency
     fun getPalm(): Palm = _palm  // Palm class should already handle defensive copying
 
     companion object {
@@ -39,7 +39,7 @@ class PaymentDetails private constructor(
         @JvmStatic
         fun create(
             amount: BigDecimal,
-            currency: Currency,
+            currency: String, // Changed from Currency to String
             palm: Palm,
             description: String? = null,
             referenceNumber: String? = null,
@@ -68,7 +68,7 @@ class PaymentDetails private constructor(
                 transactionId,
                 timestamp,
                 amount,
-                currency,
+                currency, // Use string currency
                 palm,
                 description,
                 referenceNumber
@@ -88,10 +88,9 @@ class PaymentDetails private constructor(
         ): PaymentDetails {
             try {
                 val amountDecimal = BigDecimal(amount)
-                val currency = Currency.getInstance(currencyCode)
                 return create(
                     amount = amountDecimal,
-                    currency = currency,
+                    currency = currencyCode, // Use string currency
                     palm = palm,
                     description = description,
                     referenceNumber = referenceNumber
@@ -115,8 +114,9 @@ class PaymentDetails private constructor(
      * Returns the amount formatted according to the currency
      */
     fun getFormattedAmount(): String {
-        val formatter = NumberFormat.getCurrencyInstance()
-        formatter.currency = _currency
+        val locale = Locale.getDefault() // Or use a more specific locale based on the currency
+        val currencySymbol = Currency.getInstance(_currency).symbol
+        val formatter = NumberFormat.getCurrencyInstance(locale)
         return formatter.format(_amount)
     }
 
@@ -162,7 +162,7 @@ class PaymentDetails private constructor(
         return "PaymentDetails(" +
                 "transactionId='$_transactionId', " +
                 "timestamp=$_timestamp, " +
-                "currency=${_currency.currencyCode}, " +
+                "currency=$_currency, " + // Changed to string currency
                 "hasPalm=${true}, " +
                 "description=${_description?.let { "***" }}, " +
                 "referenceNumber=${_referenceNumber?.let { "***" }})"

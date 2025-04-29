@@ -54,7 +54,7 @@ class PaymentFragment : Fragment(), PaymentScanListener {
         try {
             val amount = BigDecimal(input).setScale(2, RoundingMode.HALF_UP)
 
-            if (amount.compareTo(MIN_AMOUNT) < 0) {
+            if (amount < MIN_AMOUNT) {
                 showError(getString(R.string.error_minimum_amount, String.format(Locale.US, "%.2f", MIN_AMOUNT)))
             } else {
                 promptText.visibility = View.GONE

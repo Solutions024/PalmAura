@@ -251,7 +251,7 @@ class PaymentScanFragment : Fragment(), DeviceController.PalmCaptureListener {
             capturedPalm?.let { palm ->
                 val args = Bundle().apply {
                     putString(PaymentLoadingFragment.ARG_AMOUNT, paymentAmount.toString())
-                    putString(PaymentLoadingFragment.ARG_CURRENCY, "BDT")
+                    putString(PaymentLoadingFragment.ARG_CURRENCY, "৳")
                     putSerializable(PaymentLoadingFragment.ARG_PALM, palm)
                 }
 
