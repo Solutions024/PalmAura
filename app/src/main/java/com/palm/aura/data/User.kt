@@ -1,6 +1,6 @@
 package com.palm.aura.data
 
-import java.util.*
+import java.util.UUID
 
 /**
  * Represents a user with biometric palm identification data.

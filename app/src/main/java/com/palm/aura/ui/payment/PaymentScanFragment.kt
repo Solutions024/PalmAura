@@ -12,30 +12,39 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
-import androidx.navigation.NavController
 import androidx.navigation.fragment.NavHostFragment
+import androidx.navigation.fragment.findNavController
+import androidx.navigation.fragment.navArgs
 import com.api.stream.StreamType
 import com.api.stream.bean.CaptureFrame
 import com.api.stream.enumclass.Hint
 import com.google.android.material.button.MaterialButton
 import com.palm.aura.R
 import com.palm.aura.data.Palm
+import com.palm.aura.data.TransactionDetails
 import com.palm.aura.device.DeviceController
+import com.palm.aura.factory.PalmServerFactory
+import com.palm.aura.repository.PalmRepository
+import com.palm.aura.repository.TransactionDetailsRepository
 import com.palm.aura.utils.PalmServer
 import com.palm.aura.utils.ShimmerBorderCardView
+import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
 import java.math.BigDecimal
-import java.util.*
+import java.util.Locale
+import javax.inject.Inject
 
 /**
  * Fragment responsible for scanning palm biometrics for payment processing.
  */
+@AndroidEntryPoint
 class PaymentScanFragment : Fragment(), DeviceController.PalmCaptureListener {
 
-    companion object {
-        private const val TAG = "PaymentScanFragment"
-        public const val ARG_AMOUNT = "payment_amount"
-    }
+    @Inject
+    lateinit var transactionDetailsRepository: TransactionDetailsRepository
+
+    @Inject
+    lateinit var palmRepository: PalmRepository
 
     // UI Components
     private lateinit var shimmerCardView: ShimmerBorderCardView
@@ -58,9 +67,12 @@ class PaymentScanFragment : Fragment(), DeviceController.PalmCaptureListener {
     private val debounceInterval: Long = 2000
     private var lastClickTime: Long = 0
 
+    companion object {
+        private const val TAG = "PaymentScanFragment"
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        extractArguments()
     }
 
     override fun onCreateView(
@@ -78,20 +90,6 @@ class PaymentScanFragment : Fragment(), DeviceController.PalmCaptureListener {
         initDeviceController()
     }
 
-    private fun extractArguments() {
-        arguments?.let { args ->
-            if (args.containsKey(ARG_AMOUNT)) {
-                paymentAmount = args.getSerializable(ARG_AMOUNT) as BigDecimal
-            } else {
-                Log.e(TAG, "Required payment amount argument missing")
-                navigateBack()
-            }
-        } ?: run {
-            Log.e(TAG, "No arguments provided to fragment")
-            navigateBack()
-        }
-    }
-
     private fun navigateBack() {
         NavHostFragment.findNavController(this).popBackStack()
     }
@@ -103,7 +101,8 @@ class PaymentScanFragment : Fragment(), DeviceController.PalmCaptureListener {
         statusText = view.findViewById(R.id.instructions_text)
 
         // Set up payment amount display
-        val formattedAmount = String.format(Locale.US, "%.2f", paymentAmount)
+        val formattedAmount =
+            transactionDetailsRepository.getTransaction()?.getFormattedAmount()
         statusText.text = getString(R.string.payment_amount_instructions, formattedAmount)
 
         // Set up scan button behavior with debounce
@@ -139,21 +138,10 @@ class PaymentScanFragment : Fragment(), DeviceController.PalmCaptureListener {
     private fun initDeviceController() {
         Log.d(TAG, "Initializing device controller")
 
-        val palmServer = createPalmServer()
+        val palmServer = PalmServerFactory.fromResources(this)
         deviceController = createDeviceController(palmServer)
-
         deviceController.setActiveStreamType(StreamType.IR)
         deviceController.setPalmCaptureListener(this)
-    }
-
-    private fun createPalmServer(): PalmServer {
-        return PalmServer.Companion.Builder(
-            getString(R.string.PALM_SERVER_COMPANY_ID),
-            getString(R.string.PALM_SERVER_SN),
-            getString(R.string.PALM_SERVER_IP),
-            getString(R.string.PALM_SERVER_PORT),
-            getString(R.string.PALM_SERVER_HOSTNAME)
-        ).build()
     }
 
     private fun createDeviceController(palmServer: PalmServer): DeviceController {
@@ -167,7 +155,7 @@ class PaymentScanFragment : Fragment(), DeviceController.PalmCaptureListener {
     }
 
     private fun startScan() {
-        Log.d(TAG, "Starting palm scan for amount: $paymentAmount")
+        Log.d(TAG, "Starting palm scan for amount: ${transactionDetailsRepository.getTransaction()?.amount}")
         scanButton.isEnabled = false
         isStarting = true
         scanButton.setText(R.string.starting_scan_button_text)
@@ -229,6 +217,8 @@ class PaymentScanFragment : Fragment(), DeviceController.PalmCaptureListener {
 
         // Use the factory method from our secure Palm class
         capturedPalm = Palm.fromCaptureFrame(captureFrame)
+        palmRepository.setPalm(capturedPalm!!)
+
         lifecycleScope.launch {
             stopScan()
             releaseResources()
@@ -238,7 +228,6 @@ class PaymentScanFragment : Fragment(), DeviceController.PalmCaptureListener {
 
     override fun onPalmHint(hint: Hint) {
         Log.d(TAG, "Palm hint: $hint")
-        // Update UI with hints (could add this functionality)
     }
 
     private fun navigateToPaymentLoading() {
@@ -246,18 +235,10 @@ class PaymentScanFragment : Fragment(), DeviceController.PalmCaptureListener {
         hasNavigatedToLoading = true
 
         mainHandler.post {
-            val navController: NavController = NavHostFragment.findNavController(this)
-
-            capturedPalm?.let { palm ->
-                val args = Bundle().apply {
-                    putString(PaymentLoadingFragment.ARG_AMOUNT, paymentAmount.toString())
-                    putString(PaymentLoadingFragment.ARG_CURRENCY, "৳")
-                    putSerializable(PaymentLoadingFragment.ARG_PALM, palm)
-                }
-
-                navController.navigate(
-                    R.id.action_paymentScanFragment_to_paymentLoadingFragment,
-                    args
+            NavHostFragment.findNavController(this)
+            capturedPalm?.let {
+                findNavController().navigate(
+                    PaymentScanFragmentDirections.actionPaymentScanFragmentToPaymentLoadingFragment()
                 )
             } ?: run {
                 Log.e(TAG, "Cannot navigate: No palm captured")

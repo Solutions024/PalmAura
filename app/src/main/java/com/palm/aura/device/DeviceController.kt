@@ -3,13 +3,7 @@ package com.palm.aura.device
 import android.content.Context
 import android.os.Handler
 import android.util.Log
-import com.api.stream.Device
-import com.api.stream.Frames
-import com.api.stream.ICapturePalmCallback
-import com.api.stream.IDevice
-import com.api.stream.IOpenCallback
-import com.api.stream.IStream
-import com.api.stream.StreamType
+import com.api.stream.*
 import com.api.stream.bean.CaptureFrame
 import com.api.stream.enumclass.EnumRecognitionType
 import com.api.stream.enumclass.Hint
@@ -21,11 +15,12 @@ import com.palm.aura.data.Palm
 import com.palm.aura.utils.PalmServer
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicReference
 
 /**
- * Controls the palm scanning device lifecycle, including initialization,
- * streaming, recognition, and cleanup.
+ * Controls the palm scanning device lifecycle
  */
 class DeviceController(
     private val mainHandler: Handler,
@@ -36,62 +31,171 @@ class DeviceController(
     // Thread management
     private var streamThread: Thread? = null
     private val deviceThread: ExecutorService = Executors.newSingleThreadExecutor()
-    private var palmCaptureListener: PalmCaptureListener? = null
+    private val palmCaptureListener = AtomicReference<PalmCaptureListener?>(null)
 
-    // Data classes
-    private var leftPalm: Palm? = null
-    private var rightPalm: Palm? = null
-    @Volatile private var rgbRecognitionThreshold: Float = 0f
-    @Volatile private var irRecognitionThreshold: Float = 0f
-
-    // Device status tracking
-    @Volatile private var device: IDevice? = null
+    // Device state
+    private val device = AtomicReference<IDevice?>(null)
     private val isDeviceOpen = AtomicBoolean(false)
     private val isRunning = AtomicBoolean(false)
     private val isPaused = AtomicBoolean(false)
     private val isPalmClientCreated = AtomicBoolean(false)
+    private val activeStreamType = AtomicReference(StreamType.IR)
 
+    // Algorithm state
     enum class AlgorithmStatus { DISABLED, ENABLED, INITIALIZING }
-    @Volatile private var algorithmStatus = AlgorithmStatus.DISABLED
-    private var activeStreamType = StreamType.IR
+    private val algorithmStatus = AtomicReference(AlgorithmStatus.DISABLED)
+
+    // Thresholds
+    private val rgbRecognitionThreshold = AtomicReference(0f)
+    private val irRecognitionThreshold = AtomicReference(0f)
+
+    // Palm data
+    private val leftPalm = AtomicReference<Palm?>(null)
+    private val rightPalm = AtomicReference<Palm?>(null)
 
     init {
         Log.d(TAG, "Initialized DeviceController with model path: $modelPath")
     }
 
+    // region Public API
+
     /**
      * Enables the palm recognition algorithm on the connected device.
      *
-     * @throws IllegalStateException if the device is not connected
+     * @throws IllegalStateException if device is not connected or already enabled
      */
+    @Throws(IllegalStateException::class)
     fun enablePalmRecognition() {
-        val currentDevice = device ?: throw IllegalStateException("Device is not connected")
+        val currentDevice = device.get() ?: throw IllegalStateException("Device not connected")
 
-        if (algorithmStatus != AlgorithmStatus.DISABLED) {
-            Log.d(TAG, "Palm recognition algorithm already enabled or initializing")
+        if (algorithmStatus.get() != AlgorithmStatus.DISABLED) {
+            Log.w(TAG, "Algorithm already ${algorithmStatus.get()}")
             return
         }
 
-        val veinShine = currentDevice as IVeinshine
-        Log.d(TAG, "Device SN: ${veinShine.deviceInfo}")
+        algorithmStatus.set(AlgorithmStatus.INITIALIZING)
 
-        algorithmStatus = AlgorithmStatus.INITIALIZING
-        val result = veinShine.enableDimPalm(modelPath)
-        algorithmStatus = if (result == 0) AlgorithmStatus.ENABLED else AlgorithmStatus.DISABLED
+        try {
+            val veinShine = currentDevice as? IVeinshine
+                ?: throw IllegalStateException("Device doesn't support IVeinshine interface")
 
-        if (result == 0) {
-            Log.d(TAG, "Palm recognition algorithm enabled successfully. Version: ${veinShine.algorithmVersion}")
+            Log.d(TAG, "Enabling algorithm on device: ${veinShine.deviceInfo}")
+
+            val result = veinShine.enableDimPalm(modelPath).also {
+                algorithmStatus.set(if (it == 0) AlgorithmStatus.ENABLED else AlgorithmStatus.DISABLED)
+            }
+
+            if (result != 0) {
+                throw IllegalStateException("Algorithm initialization failed with code: $result")
+            }
+
+            Log.i(TAG, "Algorithm enabled successfully. Version: ${veinShine.algorithmVersion}")
             initializePalmClient(veinShine)
-        } else {
-            Log.e(TAG, "Palm recognition algorithm initialization failed with code: $result")
+        } catch (e: Exception) {
+            algorithmStatus.set(AlgorithmStatus.DISABLED)
+            Log.e(TAG, "Algorithm initialization failed", e)
+            throw e
         }
     }
 
     /**
-     * Initializes the palm client with server configuration.
+     * Opens the device for scanning operations.
      *
-     * @param veinShine The VeinShine interface
+     * @param callback Callback to notify about operation result
      */
+    fun openDevice(callback: DeviceOpenCallback) {
+        if (isDeviceOpen.get() && device.get() != null) {
+            Log.d(TAG, "Device already open")
+            mainHandler.post { callback.onDeviceOpenSuccess() }
+            return
+        }
+
+        closeDeviceIfNeeded()
+        resetDeviceState()
+
+        Log.d(TAG, "Creating new device")
+        Device.create(context, OpenDeviceListener(callback), DevicePermissionListener())
+    }
+
+    /**
+     * Starts the palm scanning process.
+     */
+    fun startScan() {
+        val currentDevice = device.get() ?: run {
+            Log.e(TAG, "Cannot start scan - device is null")
+            return
+        }
+
+        try {
+            Log.i(TAG, "Starting palm scan")
+            startStream()
+
+            // Small delay to ensure stream initialization
+            Thread.sleep(STREAM_INIT_DELAY_MS)
+
+            val result = (currentDevice as IVeinshine).capturePalm(palmCallback, CAPTURE_TIMEOUT_MS)
+            Log.d(TAG, "Palm capture initiated with result: $result")
+
+            if (result != 0) {
+                Log.e(TAG, "Palm capture failed with error: $result")
+                stopStream()
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "Error starting palm scan", e)
+            stopStream()
+        }
+    }
+
+    /**
+     * Stops the scanning process and releases resources.
+     */
+    fun stopScan() {
+        if (device.get() == null) {
+            Log.d(TAG, "Device already null, no need to stop scan")
+            return
+        }
+
+        Log.i(TAG, "Stopping palm scan")
+        stopStream()
+        closeDevice()
+    }
+
+    /**
+     * Performs a forceful reset of all device state and resources.
+     */
+    fun forceReset() {
+        Log.w(TAG, "Performing force reset of device")
+
+        isRunning.set(false)
+        cleanupStreamThread()
+        cleanupDevice()
+        resetDeviceState()
+
+        // Add delay before allowing reopening
+        try {
+            Thread.sleep(FORCE_RESET_DELAY_MS)
+        } catch (e: InterruptedException) {
+            Log.e(TAG, "Force reset interrupted", e)
+            Thread.currentThread().interrupt()
+        }
+
+        Log.i(TAG, "Force reset completed")
+    }
+
+    /**
+     * Releases all resources associated with this controller.
+     */
+    fun release() {
+        Log.i(TAG, "Releasing DeviceController resources")
+        stopScan()
+        shutdownExecutor()
+        Log.i(TAG, "DeviceController resources released")
+    }
+
+    // endregion
+
+    // region Private Helpers
+
     private fun initializePalmClient(veinShine: IVeinshine) {
         val clientCreated = veinShine.createPalmClient(
             palmServer.serverCompanyId,
@@ -102,23 +206,9 @@ class DeviceController(
         )
 
         isPalmClientCreated.set(clientCreated)
-
-        Log.d(TAG, "Palm client initialization: success=$clientCreated, " +
-                "CompanyId=${palmServer.serverCompanyId}, " +
-                "SN=${palmServer.serverSn}, " +
-                "IP=${palmServer.serverIp}, " +
-                "Port=${palmServer.serverPort}, " +
-                "Hostname=${palmServer.serverHostname}")
+        Log.d(TAG, "Palm client initialized: $clientCreated")
     }
 
-    /**
-     * Opens a device with the provided callback.
-     *
-     * @param device The device to open
-     * @param deviceIndex Device index
-     * @param runningDevices Map of currently running devices
-     * @param deviceType Type of device
-     */
     private fun openDevice(
         device: IDevice,
         deviceIndex: Int,
@@ -128,19 +218,19 @@ class DeviceController(
         device.open(object : IOpenCallback {
             override fun onOpenSuccess() {
                 isDeviceOpen.set(true)
-                if (deviceIndex == 1) {
-                    Log.d(TAG, "Device opened successfully with index: $deviceIndex")
-                    this@DeviceController.device = device
+                if (deviceIndex == PRIMARY_DEVICE_INDEX) {
+                    Log.i(TAG, "Device opened successfully")
+                    this@DeviceController.device.set(device)
                     try {
                         enablePalmRecognition()
                     } catch (e: Exception) {
-                        Log.e(TAG, "Failed to enable palm recognition: ${e.message}", e)
+                        Log.e(TAG, "Palm recognition failed", e)
                     }
                 }
             }
 
             override fun onOpenFail(errorCode: Int) {
-                Log.e(TAG, "Failed to open device with error code: $errorCode")
+                Log.e(TAG, "Device open failed with code: $errorCode")
             }
 
             override fun onDownloadProgress(progress: Int) {
@@ -148,7 +238,7 @@ class DeviceController(
             }
 
             override fun onDownloadSuccess() {
-                Log.d(TAG, "Download completed successfully")
+                Log.i(TAG, "Download completed")
             }
 
             override fun onDownloadPrepare() {
@@ -157,64 +247,20 @@ class DeviceController(
         })
     }
 
-    /**
-     * Callback interface for device open operations.
-     */
-    interface DeviceOpenCallback {
-        fun onDeviceOpenSuccess()
-        fun onDeviceOpenFailed()
-    }
-
-    /**
-     * Listener interface for palm capture.
-     */
-    interface PalmCaptureListener {
-        fun onPalmCaptured(captureFrame: CaptureFrame)
-        fun onPalmHint(hint: Hint)
-    }
-
-    /**
-     * Initiates device opening process.
-     *
-     * @param callback Callback to notify about operation result
-     */
-    fun openDevice(callback: DeviceOpenCallback) {
-        if (isDeviceOpen.get() && device != null) {
-            Log.d(TAG, "Device already open, returning success")
-            mainHandler.post { callback.onDeviceOpenSuccess() }
-            return
-        }
-
-        // Ensure any previous instance is properly closed before opening
-        closeDeviceIfNeeded()
-
-        // Reset state before creating new device
-        resetDeviceState()
-
-        Log.d(TAG, "Creating new device")
-        Device.create(context, OpenDeviceListener(callback), DevicePermissionListener())
-    }
-
-    /**
-     * Closes the device if currently open.
-     */
     private fun closeDeviceIfNeeded() {
-        device?.let {
+        device.get()?.let {
             try {
-                Log.d(TAG, "Closing previously opened device")
+                Log.d(TAG, "Closing previous device")
                 Device.close(it)
             } catch (e: Exception) {
-                Log.e(TAG, "Error closing device: ${e.message}", e)
+                Log.e(TAG, "Error closing device", e)
             }
         }
     }
 
-    /**
-     * Closes the device and releases all associated resources.
-     */
-    fun closeDevice() {
-        if (device == null) {
-            Log.d(TAG, "Device already null, nothing to close")
+    private fun closeDevice() {
+        device.get() ?: run {
+            Log.d(TAG, "Device already null")
             return
         }
 
@@ -222,73 +268,194 @@ class DeviceController(
 
         try {
             Log.d(TAG, "Closing device")
-            Device.close(device!!)
-            Log.d(TAG, "Device closed successfully")
+            Device.close(device.get()!!)
+            Log.i(TAG, "Device closed")
         } catch (e: Exception) {
-            Log.e(TAG, "Error while closing device: ${e.message}", e)
+            Log.e(TAG, "Error closing device", e)
         } finally {
             resetDeviceState()
         }
     }
 
-    /**
-     * Controls the red/blue breathing LED mode.
-     */
-    fun turnRedBlueBreath() {
-        try {
-            (device as? IVeinshine)?.setLedMode(17)
-            Log.d(TAG, "Set LED mode to red/blue breathing")
-        } catch (e: Exception) {
-            Log.e(TAG, "Failed to set LED mode to red/blue breathing: ${e.message}", e)
+    private fun startStream() {
+        setLedMode(LedMode.RED_BLUE_BREATH)
+        stopStreamIfRunning()
+
+        device.get()?.let { currentDevice ->
+            streamThread = createStreamThread(currentDevice).apply {
+                name = "PalmStreamThread"
+                start()
+            }
+            setLedMode(LedMode.BLUE_ON)
+            Log.d(TAG, "Stream started")
+        } ?: Log.e(TAG, "Cannot start stream - device is null")
+    }
+
+    private fun stopStreamIfRunning() {
+        streamThread?.takeIf { it.isAlive }?.let { thread ->
+            Log.d(TAG, "Stopping stream thread")
+            isRunning.set(false)
+
+            try {
+                thread.join(STREAM_STOP_TIMEOUT_MS)
+                if (thread.isAlive) {
+                    Log.w(TAG, "Thread not stopped, interrupting")
+                    thread.interrupt()
+                }
+            } catch (e: InterruptedException) {
+                Log.e(TAG, "Stream stop interrupted", e)
+                Thread.currentThread().interrupt()
+            }
         }
     }
 
-    /**
-     * Turns on the blue LED.
-     */
-    fun turnOnBlueLED() {
-        try {
-            (device as? IVeinshine)?.setLedMode(20)
-            Log.d(TAG, "Blue LED turned on")
-        } catch (e: Exception) {
-            Log.e(TAG, "Failed to turn on blue LED: ${e.message}", e)
+    private fun createStreamThread(device: IDevice): Thread {
+        return Thread {
+            Log.d(TAG, "Stream thread started")
+
+            if (activeStreamType.get() == StreamType.INVALID_STREAM_TYPE) {
+                Log.e(TAG, "Invalid stream type")
+                return@Thread
+            }
+
+            var stream: IStream? = null
+            var frames: Frames? = null
+
+            try {
+                stream = device.createStream(activeStreamType.get()) ?: run {
+                    Log.e(TAG, "Stream creation failed")
+                    return@Thread
+                }
+
+                frames = stream.allocateFrames()
+                Log.d(TAG, "Frames allocated")
+
+                val startResult = stream.start()
+                if (startResult != 0) {
+                    Log.e(TAG, "Stream start failed with code: $startResult")
+                    return@Thread
+                }
+
+                Log.i(TAG, "Stream started successfully")
+                isRunning.set(true)
+
+                while (isRunning.get()) {
+                    if (isPaused.get()) {
+                        Thread.sleep(STREAM_PAUSE_SLEEP_MS)
+                    }
+                    // Main stream processing would go here
+                }
+            } catch (e: InterruptedException) {
+                Log.w(TAG, "Stream interrupted", e)
+                Thread.currentThread().interrupt()
+            } catch (e: Exception) {
+                Log.e(TAG, "Stream error", e)
+            } finally {
+                Log.d(TAG, "Cleaning up stream")
+                clearPalmData()
+                stream?.let {
+                    try {
+                        it.stop()
+                        device.destroyStream(it)
+                    } catch (e: Exception) {
+                        Log.e(TAG, "Stream cleanup error", e)
+                    }
+                }
+            }
+            Log.d(TAG, "Stream thread exiting")
         }
     }
 
-    /**
-     * Turns off all LEDs.
-     */
-    fun turnOffLED() {
+    private fun stopStream() {
+        setLedMode(LedMode.RED_BLUE_BREATH)
+        isRunning.set(false)
+        stopStreamIfRunning()
+        clearPalmData()
+        setLedMode(LedMode.OFF)
+        Log.i(TAG, "Stream stopped")
+    }
+
+    private fun cleanupStreamThread() {
+        streamThread?.let { thread ->
+            if (thread.isAlive) {
+                thread.interrupt()
+                try {
+                    thread.join(1000)
+                } catch (e: InterruptedException) {
+                    Thread.currentThread().interrupt()
+                }
+            }
+        }
+        streamThread = null
+    }
+
+    private fun cleanupDevice() {
+        device.get()?.let {
+            try {
+                setLedMode(LedMode.OFF)
+                Device.close(it)
+            } catch (e: Exception) {
+                Log.e(TAG, "Device cleanup error", e)
+            }
+        }
+        device.set(null)
+    }
+
+    private fun resetDeviceState() {
+        setLedMode(LedMode.OFF)
+        device.set(null)
+        isDeviceOpen.set(false)
+        algorithmStatus.set(AlgorithmStatus.DISABLED)
+        isRunning.set(false)
+        isPalmClientCreated.set(false)
+        clearPalmData()
+        Log.i(TAG, "Device state reset")
+    }
+
+    private fun clearPalmData() {
+        leftPalm.set(null)
+        rightPalm.set(null)
+    }
+
+    private fun shutdownExecutor() {
         try {
-            (device as? IVeinshine)?.setLedMode(0)
-            Log.d(TAG, "All LEDs turned off")
-        } catch (e: Exception) {
-            Log.e(TAG, "Failed to turn off LEDs: ${e.message}", e)
+            deviceThread.shutdown()
+            if (!deviceThread.awaitTermination(THREAD_SHUTDOWN_TIMEOUT_MS, TimeUnit.MILLISECONDS)) {
+                deviceThread.shutdownNow()
+            }
+        } catch (e: InterruptedException) {
+            deviceThread.shutdownNow()
+            Thread.currentThread().interrupt()
         }
     }
 
-    /**
-     * Listener for device creation events.
-     */
-    inner class OpenDeviceListener(private val callback: DeviceOpenCallback) : Device.DeviceListener {
-        private val TAG = "OpenDeviceListener";
+    private fun setLedMode(mode: LedMode) {
+        try {
+            (device.get() as? IVeinshine)?.setLedMode(mode.value)
+            Log.d(TAG, "LED mode set to ${mode.name}")
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to set LED mode", e)
+        }
+    }
+
+    // endregion
+
+    // region Inner Classes
+
+    private inner class OpenDeviceListener(private val callback: DeviceOpenCallback) : Device.DeviceListener {
         override fun onDeviceCreatedSuccess(
             device: IDevice,
             deviceIndex: Int,
             runningDevice: Map<Long, IDevice>?,
             deviceType: UsbMapTable.DeviceType
         ) {
-            Log.d(TAG, "Device created successfully. Index=$deviceIndex, Type=$deviceType")
-            Log.d(TAG, "Running devices count: ${runningDevice?.size ?: 0}")
-
+            Log.i(TAG, "Device created. Index=$deviceIndex, Type=$deviceType")
             deviceThread.execute {
                 try {
-                    Log.d(TAG, "Opening device in background thread")
                     openDevice(device, deviceIndex, runningDevice, deviceType)
-                    Log.d(TAG, "Device opened, posting success callback")
                     mainHandler.post { callback.onDeviceOpenSuccess() }
                 } catch (e: Exception) {
-                    Log.e(TAG, "Failed to open device: ${e.message}", e)
+                    Log.e(TAG, "Device open failed", e)
                     mainHandler.post { callback.onDeviceOpenFailed() }
                 }
             }
@@ -301,437 +468,123 @@ class DeviceController(
         }
 
         override fun onDeviceDestroy(device: IDevice) {
-            Log.d(TAG, "Device destroyed, cleaning up state")
+            Log.d(TAG, "Device destroyed")
             resetDeviceState()
         }
     }
 
-    /**
-     * Listener for USB device permission and attachment events.
-     */
-    inner class DevicePermissionListener : DtUsbManager.DeviceStateListener {
-        private val TAG_PERMISSION = "DevicePermissionListener";
-
+    private inner class DevicePermissionListener : DtUsbManager.DeviceStateListener {
         override fun onDevicePermissionGranted(dtUsbDevice: DtUsbDevice) {
-            Log.d(TAG_PERMISSION, "Permission granted for device: $dtUsbDevice")
+            Log.d(TAG, "Permission granted for $dtUsbDevice")
         }
 
         override fun onDevicePermissionDenied(dtUsbDevice: DtUsbDevice) {
-            Log.w(TAG_PERMISSION, "Permission denied for device: $dtUsbDevice")
-            mainHandler.post {
-                // You could trigger a UI notification here if needed
-            }
+            Log.w(TAG, "Permission denied for $dtUsbDevice")
         }
 
         override fun onAttached(dtUsbDevice: DtUsbDevice) {
-            Log.d(TAG_PERMISSION, "Device attached: $dtUsbDevice")
+            Log.d(TAG, "Device attached: $dtUsbDevice")
         }
 
-        override fun onDetached(dtUsbDevice: DtUsbDevice) {
-            Log.w(TAG_PERMISSION, "Device detached: $dtUsbDevice")
-            mainHandler.post { this@DeviceController.forceReset() }
-        }
-    }
-
-    /**
-     * Starts the device stream for palm scanning.
-     */
-    private fun startStream() {
-        turnRedBlueBreath()
-        stopStreamIfRunning()
-
-        val currentDevice = device
-        if (currentDevice == null) {
-            Log.e(TAG, "Cannot start stream - device is null")
-            return
-        }
-
-        streamThread = createStreamThread(currentDevice)
-        streamThread?.name = "PalmStreamThread"
-
-        turnOnBlueLED()
-
-        Log.d(TAG, "Stream started with thread ID: ${streamThread?.id}")
-    }
-
-    /**
-     * Stops the stream if it's currently running.
-     */
-    private fun stopStreamIfRunning() {
-        val currentThread = streamThread
-        if (currentThread != null && currentThread.isAlive) {
-            Log.d(TAG, "Stopping existing stream thread: ${currentThread.name} (ID: ${currentThread.id})")
-            isRunning.set(false)
-
-            try {
-                // Give thread time to exit gracefully
-                currentThread.join(2000)
-                if (currentThread.isAlive) {
-                    Log.w(TAG, "Stream thread did not exit gracefully, interrupting")
-                    currentThread.interrupt()
+        override fun onDetached(dtUsbDevice: DtUsbDevice?) {
+            if (dtUsbDevice == null) {
+                Log.e(TAG, "Device detached (null)")
+                mainHandler.post {
+                    device.set(null)
+                    isDeviceOpen.set(false)
                 }
-            } catch (e: InterruptedException) {
-                Log.e(TAG, "Interrupted while waiting for stream thread to finish", e)
-                Thread.currentThread().interrupt()
-            }
-        }
-    }
-
-    /**
-     * Creates a thread for handling the device stream.
-     *
-     * @param device The device to stream from
-     * @return A new thread for handling the stream
-     */
-    private fun createStreamThread(device: IDevice): Thread {
-        val streamLock = Object()
-        val streamReady = AtomicBoolean(false)
-
-        val thread = Thread {
-            Log.d(TAG, "Stream thread started")
-
-            if (activeStreamType == StreamType.INVALID_STREAM_TYPE) {
-                Log.e(TAG, "Invalid stream type specified")
-                return@Thread
+                return
             }
 
-            var stream: IStream? = null
-            var frames: Frames? = null
-
-            try {
-                Log.d(TAG, "Creating stream with type: $activeStreamType")
-                stream = device.createStream(activeStreamType)
-                if (stream == null) {
-                    Log.e(TAG, "Failed to create stream")
-                    return@Thread
-                }
-
-                Log.d(TAG, "Allocating frames for the stream")
-                frames = stream.allocateFrames()
-
-                Log.d(TAG, "Starting the stream")
-                val startResult = stream.start()
-                if (startResult != 0) {
-                    Log.e(TAG, "Failed to start stream with error code: $startResult")
-                    return@Thread
-                }
-
-                Log.d(TAG, "Stream started successfully")
-
-                // Signal that the stream is ready
-                synchronized(streamLock) {
-                    streamReady.set(true)
-                    streamLock.notifyAll()
-                }
-
-                isRunning.set(true)
-
-                while (isRunning.get()) {
-                    if (isPaused.get()) {
-                        Thread.sleep(STREAM_PAUSE_SLEEP_MS)
-                    }
-                }
-            } catch (e: InterruptedException) {
-                Log.w(TAG, "Stream thread interrupted", e)
-                Thread.currentThread().interrupt()
-            } catch (e: Exception) {
-                Log.e(TAG, "Error in stream thread: ${e.message}", e)
-            } finally {
-                Log.d(TAG, "Cleaning up stream resources")
-                clearPalmData()
-                stream?.let {
-                    try {
-                        it.stop()
-                        device.destroyStream(it)
-                        Log.d(TAG, "Stream stopped and destroyed successfully")
-                    } catch (e: Exception) {
-                        Log.e(TAG, "Error while cleaning up stream: ${e.message}", e)
-                    }
-                }
-            }
-        }
-
-        // Start the thread
-        thread.start()
-
-        // Wait for stream to be ready with timeout
-        synchronized(streamLock) {
-            if (!streamReady.get()) {
-                try {
-                    streamLock.wait(2000) // Wait up to 2 seconds
-                } catch (e: InterruptedException) {
-                    Thread.currentThread().interrupt()
-                }
-            }
-        }
-        Log.d(TAG, "Stream thread exiting")
-        return thread
-    }
-
-    /**
-     * Clears palm data.
-     */
-    private fun clearPalmData() {
-        rightPalm = null
-        leftPalm = null
-    }
-
-    /**
-     * Stops the stream and performs cleanup.
-     */
-    fun stopStream() {
-        turnRedBlueBreath()
-        isRunning.set(false)
-
-        stopStreamIfRunning()
-        clearPalmData()
-        turnOffLED()
-
-        Log.d(TAG, "Stream stopped and LED turned off")
-    }
-
-    /**
-     * Starts the palm scanning process.
-     */
-    fun startScan() {
-        val currentDevice = device
-        if (currentDevice == null) {
-            Log.e(TAG, "Cannot start scan - device is null")
-            return
-        }
-
-        try {
-            Log.d(TAG, "Starting palm scan")
-            startStream()
-
-            // Add a small delay to ensure stream is fully initialized
-            try {
-                Thread.sleep(500)
-            } catch (e: InterruptedException) {
-                Log.e(TAG, "Interrupted while waiting for stream initialization")
-                Thread.currentThread().interrupt()
-            }
-
-            val result = (currentDevice as IVeinshine).capturePalm(palmCallback, CAPTURE_TIMEOUT_MS)
-            Log.d(TAG, "Palm capture initiated with result: $result")
-
-            if (result != 0) {
-                Log.e(TAG, "Failed to start palm capture with error code: $result")
-                stopStream()
-            }
-        } catch (e: Exception) {
-            Log.e(TAG, "Error starting palm scan: ${e.message}", e)
-            stopStream()
+            Log.w(TAG, "Device detached: $dtUsbDevice")
+            mainHandler.post { forceReset() }
         }
     }
 
-    /**
-     * Stops the scanning process and releases resources.
-     */
-    fun stopScan() {
-        if (device == null) {
-            Log.d(TAG, "Device already null, no need to stop scan")
-            return
-        }
-
-        Log.d(TAG, "Stopping palm scan")
-        stopStream()
-        closeDevice()
-    }
-
-    /**
-     * Callback for palm capture events.
-     */
-    val palmCallback = object : ICapturePalmCallback {
+    private val palmCallback = object : ICapturePalmCallback {
         override fun onCaptureFrame(captureFrame: CaptureFrame?) {
             if (captureFrame?.rgbFeature == null || captureFrame.irFeature == null) {
-                Log.d(TAG, "Received invalid or incomplete capture frame")
+                Log.d(TAG, "Invalid capture frame")
                 return
             }
 
-            val listener = palmCaptureListener
-            if (listener == null) {
-                Log.d(TAG, "Palm capture listener not set")
-                return
-            }
-
-            try {
-                val currentDevice = device as? IVeinshine
-                rgbRecognitionThreshold = currentDevice?.getRecognitionThreshold(EnumRecognitionType.RGB) ?: 0f
-                irRecognitionThreshold = currentDevice?.getRecognitionThreshold(EnumRecognitionType.IR) ?: 0f
-                listener.onPalmCaptured(captureFrame)
-            } catch (e: Exception) {
-                Log.e(TAG, "Error processing capture frame: ${e.message}", e)
-            }
+            palmCaptureListener.get()?.let { listener ->
+                try {
+                    val veinShine = device.get() as? IVeinshine
+                    rgbRecognitionThreshold.set(veinShine?.getRecognitionThreshold(EnumRecognitionType.RGB) ?: 0f)
+                    irRecognitionThreshold.set(veinShine?.getRecognitionThreshold(EnumRecognitionType.IR) ?: 0f)
+                    listener.onPalmCaptured(captureFrame)
+                } catch (e: Exception) {
+                    Log.e(TAG, "Capture frame processing error", e)
+                }
+            } ?: Log.d(TAG, "No capture listener set")
         }
 
         override fun onCapturePalmHint(hint: Hint) {
-            if (palmCaptureListener != null && hint != Hint.NO_PALM_DETECTED) {
-                palmCaptureListener?.onPalmHint(hint)
-                Log.d(TAG, "Palm capture hint: $hint")
+            if (hint != Hint.NO_PALM_DETECTED) {
+                palmCaptureListener.get()?.onPalmHint(hint)
+                Log.d(TAG, "Capture hint: $hint")
             }
         }
     }
 
-    /**
-     * Sets the palm capture listener.
-     */
-    fun setPalmCaptureListener(listener: PalmCaptureListener) {
-        this.palmCaptureListener = listener
+    private enum class LedMode(val value: Int) {
+        OFF(0),
+        BLUE_ON(20),
+        RED_BLUE_BREATH(17)
     }
 
-    /**
-     * Resets the device state.
-     */
-    fun resetDeviceState() {
-        (device as? IVeinshine)?.let {
-            try {
-                it.setLedMode(0) // Turn off LEDs
-            } catch (e: Exception) {
-                Log.e(TAG, "Error turning off LEDs during reset: ${e.message}", e)
-            }
-        }
+    // endregion
 
-        device = null
-        isDeviceOpen.set(false)
-        algorithmStatus = AlgorithmStatus.DISABLED
-        isRunning.set(false)
-        isPalmClientCreated.set(false)
+    // region Interfaces
 
-        Log.d(TAG, "Device state reset")
+    interface DeviceOpenCallback {
+        fun onDeviceOpenSuccess()
+        fun onDeviceOpenFailed()
     }
 
-    /**
-     * Performs a forceful reset of all device state and resources.
-     */
-    fun forceReset() {
-        Log.d(TAG, "Performing force reset of device")
-
-        // Stop running operations
-        isRunning.set(false)
-
-        // Stop and clean up stream thread
-        val currentThread = streamThread
-        if (currentThread != null && currentThread.isAlive) {
-            try {
-                currentThread.interrupt()
-                currentThread.join(1000)
-            } catch (e: Exception) {
-                Log.e(TAG, "Error interrupting stream thread: ${e.message}", e)
-            }
-        }
-
-        // Close device and clean up
-        val currentDevice = device
-        if (currentDevice != null) {
-            try {
-                (currentDevice as? IVeinshine)?.setLedMode(0)
-                Device.close(currentDevice)
-            } catch (e: Exception) {
-                Log.e(TAG, "Error closing device during force reset: ${e.message}", e)
-            }
-        }
-
-        // Reset all state variables
-        device = null
-        isDeviceOpen.set(false)
-        algorithmStatus = AlgorithmStatus.DISABLED
-        isRunning.set(false)
-        isPalmClientCreated.set(false)
-        streamThread = null
-        clearPalmData()
-
-        // Add a delay before allowing reopening
-        try {
-            Thread.sleep(FORCE_RESET_DELAY_MS)
-        } catch (e: InterruptedException) {
-            Log.e(TAG, "Sleep interrupted during force reset")
-            Thread.currentThread().interrupt()
-        }
-
-        Log.d(TAG, "Force reset completed")
+    interface PalmCaptureListener {
+        fun onPalmCaptured(captureFrame: CaptureFrame)
+        fun onPalmHint(hint: Hint)
     }
 
-    /**
-     * Sets the active stream type.
-     *
-     * @param streamType The stream type to set
-     */
+    // endregion
+
+    // region Getters/Setters
+
+    fun setPalmCaptureListener(listener: PalmCaptureListener?) {
+        this.palmCaptureListener.set(listener)
+    }
+
     fun setActiveStreamType(streamType: StreamType) {
-        this.activeStreamType = streamType
-        Log.d(TAG, "Active stream type set to: $streamType")
+        this.activeStreamType.set(streamType)
+        Log.d(TAG, "Stream type set to: $streamType")
     }
 
-    /**
-     * Gets the current algorithm status.
-     *
-     * @return Current algorithm status
-     */
-    fun getAlgorithmStatus(): AlgorithmStatus {
-        return this.algorithmStatus
-    }
+    fun getAlgorithmStatus(): AlgorithmStatus = algorithmStatus.get()
+    fun isPalmClientCreated(): Boolean = isPalmClientCreated.get()
+    fun isDeviceDefined(): Boolean = device.get() != null
 
-    /**
-     * Sets the algorithm status.
-     *
-     * @param status The algorithm status to set
-     */
-    fun setAlgorithmStatus(status: AlgorithmStatus) {
-        this.algorithmStatus = status
-        Log.d(TAG, "Algorithm status set to: $status")
-    }
-
-    /**
-     * Checks if the palm client is created.
-     *
-     * @return true if the palm client is created, false otherwise
-     */
-    fun isPalmClientCreated(): Boolean {
-        return isPalmClientCreated.get()
-    }
-
-    /**
-     * Checks if the device is defined.
-     *
-     * @return true if the device is defined, false otherwise
-     */
-    fun isDeviceDefined(): Boolean {
-        return device != null
-    }
-
-    /**
-     * Pauses the stream processing.
-     */
     fun pauseStream() {
         isPaused.set(true)
-        Log.d(TAG, "Stream processing paused")
+        Log.d(TAG, "Stream paused")
     }
 
-    /**
-     * Resumes the stream processing.
-     */
     fun resumeStream() {
         isPaused.set(false)
-        Log.d(TAG, "Stream processing resumed")
+        Log.d(TAG, "Stream resumed")
     }
 
-    /**
-     * Releases all resources associated with this controller.
-     * Should be called when the controller is no longer needed.
-     */
-    fun release() {
-        Log.d(TAG, "Releasing DeviceController resources")
-
-        stopScan()
-        deviceThread.shutdown()
-
-        Log.d(TAG, "DeviceController resources released")
-    }
+    // endregion
 
     companion object {
         private const val TAG = "DeviceController"
         private const val CAPTURE_TIMEOUT_MS = 500000
         private const val STREAM_PAUSE_SLEEP_MS = 2500L
         private const val FORCE_RESET_DELAY_MS = 500L
+        private const val STREAM_INIT_DELAY_MS = 500L
+        private const val STREAM_STOP_TIMEOUT_MS = 2000L
+        private const val THREAD_SHUTDOWN_TIMEOUT_MS = 1000L
+        private const val PRIMARY_DEVICE_INDEX = 1
     }
 }

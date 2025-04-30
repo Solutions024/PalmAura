@@ -1,14 +1,14 @@
 package com.palm.aura.ui.payment
 
 import android.os.Bundle
-import android.view.LayoutInflater
 import android.view.View
-import android.view.ViewGroup
 import android.widget.TextView
 import androidx.fragment.app.Fragment
 import androidx.navigation.fragment.findNavController
 import com.google.android.material.button.MaterialButton
 import com.palm.aura.R
+import dagger.hilt.android.AndroidEntryPoint
+
 
 class PaymentFailureFragment : Fragment(R.layout.fragment_payment_failure) {
 
@@ -33,11 +33,15 @@ class PaymentFailureFragment : Fragment(R.layout.fragment_payment_failure) {
 
         // Set up button click listener
         tryAgainButton.setOnClickListener {
-            findNavController().navigate(R.id.action_paymentFailureFragment_to_paymentFragment)
+            findNavController().navigate(
+                PaymentFailureFragmentDirections.actionPaymentFailureFragmentToPaymentFragment()
+            )
         }
 
         homeButton.setOnClickListener {
-            findNavController().navigate(R.id.action_paymentFailureFragment_to_homeFragment2)
+            findNavController().navigate(
+                PaymentFailureFragmentDirections.actionPaymentFailureFragmentToHomeFragment2()
+            )
         }
     }
 }

@@ -6,14 +6,22 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
 import androidx.fragment.app.Fragment
-import androidx.navigation.Navigation
+import androidx.navigation.findNavController
+import androidx.navigation.fragment.findNavController
 import com.google.android.material.button.MaterialButton
 import com.palm.aura.R
+import com.palm.aura.repository.TransactionDetailsRepository
+import dagger.hilt.android.AndroidEntryPoint
 import java.text.SimpleDateFormat
-import java.util.*
-import androidx.navigation.findNavController
+import java.util.Date
+import java.util.Locale
+import javax.inject.Inject
 
+@AndroidEntryPoint
 class PaymentSuccessFragment : Fragment() {
+
+    @Inject
+    lateinit var transactionDetailsRepository: TransactionDetailsRepository
 
     private lateinit var amountValue: TextView
     private lateinit var transactionIdValue: TextView
@@ -37,22 +45,16 @@ class PaymentSuccessFragment : Fragment() {
         setupTransactionDetails()
 
         doneButton.setOnClickListener {
-            it.findNavController()
-                .navigate(R.id.action_paymentSuccessFragment_to_homeFragment)
+            findNavController().navigate(
+                PaymentSuccessFragmentDirections.actionPaymentSuccessFragmentToHomeFragment()
+            )
         }
     }
 
     private fun setupTransactionDetails() {
-        val args = arguments ?: return
 
-        val amount = args.getString("amount", "0.00")
-        val currency = args.getString("currency", "৳")
-        amountValue.text = "$currency $amount"
-
-        val transactionId = args.getString("transactionId", "TRX00000000")
-        transactionIdValue.text = transactionId
-
-        val date = args.getString("date") ?: SimpleDateFormat("MMM dd, yyyy", Locale.getDefault()).format(Date())
-        dateValue.text = date
+        amountValue.text = transactionDetailsRepository.getTransaction()?.getFormattedAmount()
+        transactionIdValue.text = transactionDetailsRepository.getTransaction()?.transactionId
+        dateValue.text = transactionDetailsRepository.getTransaction()?.getFormattedTimestamp()
     }
 }

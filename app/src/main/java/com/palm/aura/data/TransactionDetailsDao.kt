@@ -1,0 +1,28 @@
+package com.palm.aura.data
+
+import androidx.room.*
+
+@Dao
+interface TransactionDetailsDao {
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insert(transaction: TransactionDetailsEntity)
+
+    @Query("SELECT * FROM transaction_details ORDER BY timestamp DESC")
+    suspend fun getAll(): List<TransactionDetailsEntity>
+
+    @Query("SELECT * FROM transaction_details WHERE transactionType = :type ORDER BY timestamp DESC")
+    suspend fun findByType(type: TransactionType): List<TransactionDetailsEntity>
+
+    @Query("SELECT * FROM transaction_details WHERE orderId = :orderId ORDER BY timestamp DESC")
+    suspend fun findByOrderId(orderId: String): List<TransactionDetailsEntity>
+
+    @Query("SELECT * FROM transaction_details ORDER BY timestamp ASC LIMIT 1")
+    suspend fun getOldest(): TransactionDetailsEntity?
+
+    @Delete
+    suspend fun delete(transaction: TransactionDetailsEntity)
+
+    @Query("DELETE FROM transaction_details")
+    suspend fun clear()
+}

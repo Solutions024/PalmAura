@@ -1,159 +1,167 @@
 package com.palm.aura.ui.payment
 
 import android.os.Bundle
-import android.os.Handler
-import android.os.Looper
 import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
 import androidx.fragment.app.Fragment
-import androidx.navigation.Navigation
+import androidx.navigation.fragment.findNavController
 import com.airbnb.lottie.LottieAnimationView
+import com.airbnb.lottie.LottieDrawable
 import com.palm.aura.R
-import com.palm.aura.data.Palm
-import com.palm.aura.data.PaymentDetails
-import java.text.SimpleDateFormat
-import java.util.*
-import java.util.concurrent.ExecutorService
-import java.util.concurrent.Executors
-import androidx.navigation.findNavController
+import com.palm.aura.data.TransactionStatus
+import com.palm.aura.data.toEntity
+import com.palm.aura.repository.PalmRepository
+import com.palm.aura.repository.TransactionDetailsHistoryRepository
+import com.palm.aura.repository.TransactionDetailsRepository
+import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import java.util.Locale
+import java.util.UUID
+import javax.inject.Inject
 
+@AndroidEntryPoint
 class PaymentLoadingFragment : Fragment() {
 
-    companion object {
-        const val ARG_AMOUNT = "payment_amount"
-        const val ARG_CURRENCY = "payment_currency"
-        const val ARG_PALM = "payment_palm"
+    @Inject
+    lateinit var palmRepository: PalmRepository
 
-        private const val DEFAULT_AMOUNT = "0.00"
-        private const val DEFAULT_CURRENCY = "USD"
-        private const val TAG = "PaymentLoadingFragment"
-    }
+    @Inject
+    lateinit var transactionDetailsRepository: TransactionDetailsRepository
+
+    @Inject
+    lateinit var transactionDetailsHistoryRepository: TransactionDetailsHistoryRepository
 
     private lateinit var loadingAnimation: LottieAnimationView
     private lateinit var loadingText: TextView
     private lateinit var amountValue: TextView
     private lateinit var dateValue: TextView
-    private lateinit var paymentDetails: PaymentDetails
 
-    private val mainHandler = Handler(Looper.getMainLooper())
-    private val executor: ExecutorService = Executors.newSingleThreadExecutor()
+    private var paymentJob: Job? = null
+    private val coroutineScope = CoroutineScope(Dispatchers.Main)
+
+    companion object {
+        private const val TAG = "PaymentLoadingFragment"
+        private const val ANIMATION_FILE_NAME = "payment_processing_animation.json"
+        private const val ANIMATION_SPEED = 1.5f
+        private const val VERIFICATION_DELAY_MS = 1500L
+        private const val AUTHORIZATION_DELAY_MS = 1500L
+        private const val PROCESSING_DELAY_MS = 500L
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        Log.d(TAG, "onCreate: Fragment created")
-        initializeArguments()
-    }
-
-    private fun initializeArguments() {
-        val args = arguments ?: throw IllegalArgumentException("PaymentLoadingFragment requires arguments.")
-        val amount = args.getString(ARG_AMOUNT, DEFAULT_AMOUNT)
-        val currency = args.getString(ARG_CURRENCY, DEFAULT_CURRENCY)
-        val palm = args.getSerializable(ARG_PALM) as? Palm
-            ?: throw IllegalArgumentException("Palm object is required.")
-
-        paymentDetails = PaymentDetails.Companion.create(amount, currency, palm, null, null)
-        Log.d(TAG, "initializeArguments: Loaded arguments - Amount: $amount, Currency: $currency")
+        Log.d(TAG, "Fragment created")
     }
 
     override fun onCreateView(
-        inflater: LayoutInflater, container: ViewGroup?,
+        inflater: LayoutInflater,
+        container: ViewGroup?,
         savedInstanceState: Bundle?
     ): View? {
-        Log.d(TAG, "onCreateView: Inflating layout")
-        val view = inflater.inflate(R.layout.fragment_payment_loading, container, false)
-        setupUI(view)
-        return view
+        return inflater.inflate(R.layout.fragment_payment_loading, container, false).also {
+            Log.d(TAG, "Layout inflated")
+        }
     }
 
-    private fun setupUI(view: View) {
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+        setupViews(view)
+        showTransactionDetails()
+        startPaymentProcess()
+    }
+
+    private fun setupViews(view: View) {
         loadingAnimation = view.findViewById(R.id.loading_animation)
         loadingText = view.findViewById(R.id.loading_text)
         amountValue = view.findViewById(R.id.amount_value)
         dateValue = view.findViewById(R.id.date_value)
 
-        loadingAnimation.setAnimation(R.raw.payment_processing_animation)
-        loadingAnimation.playAnimation()
-        Log.d(TAG, "setupUI: Animation started")
+        configureLottieAnimation()
     }
 
-    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        super.onViewCreated(view, savedInstanceState)
-        Log.d(TAG, "onViewCreated: Setting up transaction details and starting process")
-        showTransactionDetails()
-        startPaymentProcess()
+    private fun configureLottieAnimation() {
+        with(loadingAnimation) {
+            setAnimation(R.raw.payment_processing_animation)
+            repeatCount = LottieDrawable.INFINITE
+            speed = ANIMATION_SPEED
+            enableMergePathsForKitKatAndAbove(true)
+            playAnimation()
+        }
+        Log.d(TAG, "Lottie animation configured and started")
     }
 
     private fun showTransactionDetails() {
-        val formattedAmount = "${paymentDetails.getCurrency()} ${paymentDetails.getAmount()}"
-        amountValue.text = formattedAmount
-
-        val formattedDate = SimpleDateFormat("MMM dd, yyyy", Locale.getDefault()).format(Date())
-        dateValue.text = formattedDate
-
-        Log.d(TAG, "showTransactionDetails: Displayed Amount: $formattedAmount, Date: $formattedDate")
+        amountValue.text = transactionDetailsRepository.getTransaction()?.getFormattedAmount() ?: "None"
+        dateValue.text = transactionDetailsRepository.getTransaction()?.getFormattedTimestamp() ?: "None"
+        Log.d(TAG, "Transaction details displayed")
     }
 
     private fun startPaymentProcess() {
-        Log.d(TAG, "startPaymentProcess: Beginning simulated payment steps")
-        executor.execute {
-            updateLoadingText(R.string.verifying_payment)
-            Log.d(TAG, "startPaymentProcess: Verifying payment...")
-            Thread.sleep(1500)
+        paymentJob = coroutineScope.launch {
+            updateLoadingState(R.string.verifying_payment)
+            delay(VERIFICATION_DELAY_MS)
 
-            updateLoadingText(R.string.authorizing_transaction)
-            Log.d(TAG, "startPaymentProcess: Authorizing transaction...")
-            Thread.sleep(1500)
+            updateLoadingState(R.string.authorizing_transaction)
+            delay(AUTHORIZATION_DELAY_MS)
 
-            val paymentSuccess = processPayment(paymentDetails)
-            Log.d(TAG, "startPaymentProcess: Payment processing result: ${if (paymentSuccess) "Success" else "Failure"}")
-            Thread.sleep(500)
+            val paymentSuccess = processPayment()
+            delay(PROCESSING_DELAY_MS)
 
-            mainHandler.post {
-                if (paymentSuccess) {
-                    navigateToSuccessScreen()
-                } else {
-                    navigateToFailureScreen()
-                }
-            }
+            navigateToResultScreen(paymentSuccess)
         }
     }
 
-    private fun updateLoadingText(stringResId: Int) {
-        mainHandler.post {
-            loadingText.setText(stringResId)
-            Log.d(TAG, "updateLoadingText: Updated loading text to: ${getString(stringResId)}")
+    private fun updateLoadingState(stringResId: Int) {
+        loadingText.setText(stringResId)
+        Log.d(TAG, "Loading text updated to: ${getString(stringResId)}")
+    }
+
+    private fun processPayment(): Boolean {
+        // Simulated payment processing
+        transactionDetailsRepository.getTransaction()?.transactionId = generateTransactionId()
+        return (palmRepository.getPalm()?.palmType?:0) == 1
+    }
+
+    private suspend fun navigateToResultScreen(success: Boolean) {
+        if (success) {
+            transactionDetailsRepository.getTransaction()?.transactionStatus = TransactionStatus.SUCCESS
+            findNavController().navigate(
+                PaymentLoadingFragmentDirections.actionPaymentLoadingFragmentToPaymentSuccessFragment()
+            )
+        } else {
+            transactionDetailsRepository.getTransaction()?.transactionStatus = TransactionStatus.FAILURE
+            findNavController().navigate(
+                PaymentLoadingFragmentDirections.actionPaymentLoadingFragmentToPaymentFailureFragment()
+            )
         }
-    }
 
-    private fun processPayment(details: PaymentDetails): Boolean {
-        // Simulate payment processing logic (to be replaced with actual logic)
-        Log.d(TAG, "processPayment: Simulating payment processing for ${details.getAmount()} ${details.getCurrency()}")
-        return details.getPalm().palmType == 1
-    }
-
-    private fun navigateToSuccessScreen() {
-        val bundle = Bundle().apply {
-            putString(ARG_AMOUNT, paymentDetails.getAmount().toString())
-            putString(ARG_CURRENCY, paymentDetails.getCurrency().toString())
-            putString("transactionId", generateTransactionId())
+        transactionDetailsRepository.getTransaction()?.let {
+            transactionDetailsHistoryRepository.addToHistory(
+                it.toEntity()
+            )
         }
-        Log.d(TAG, "navigateToSuccessScreen: Navigating to success screen with transactionId: ${bundle.getString("transactionId")}")
-        requireView().findNavController()
-            .navigate(R.id.action_paymentLoadingFragment_to_paymentSuccessFragment, bundle)
-    }
 
-    private fun navigateToFailureScreen() {
-        Log.d(TAG, "navigateToFailureScreen: Navigating to failure screen")
-        requireView().findNavController()
-            .navigate(R.id.action_paymentLoadingFragment_to_paymentFailureFragment)
+        Log.d(TAG, "Navigated to ${if (success) "success" else "failure"} screen")
     }
 
     private fun generateTransactionId(): String {
-        val trxId = "TRX${UUID.randomUUID().toString().substring(0, 8).uppercase(Locale.US)}"
-        Log.d(TAG, "generateTransactionId: Generated transaction ID: $trxId")
-        return trxId
+        return "TRX${UUID.randomUUID().toString().take(8).uppercase(Locale.US)}".also {
+            Log.d(TAG, "Generated transaction ID: $it")
+        }
+    }
+
+    override fun onDestroyView() {
+        paymentJob?.cancel()
+        loadingAnimation.cancelAnimation()
+        loadingAnimation.clearAnimation()
+        super.onDestroyView()
+        Log.d(TAG, "View destroyed and resources cleaned up")
     }
 }
