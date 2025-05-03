@@ -10,19 +10,34 @@ import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.ImageView
 import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
-import com.google.android.material.button.MaterialButton
-import com.google.android.material.floatingactionbutton.FloatingActionButton
+import com.google.android.material.chip.Chip
+import com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
 import com.palm.aura.R
+import com.palm.aura.data.TransactionDetails
+import com.palm.aura.data.TransactionDetailsEntity
+import com.palm.aura.data.TransactionStatus
+import com.palm.aura.data.TransactionType
+import com.palm.aura.data.toDomain
+import com.palm.aura.repository.TransactionDetailsHistoryRepository
+import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import javax.inject.Inject
 
+@AndroidEntryPoint
 class HomeFragment : Fragment() {
 
-    private var statusIcon: ImageView? = null
-    private var statusText: TextView? = null
+    @Inject
+    lateinit var transactionDetailsHistoryRepository: TransactionDetailsHistoryRepository
+
+    private var statusChip: Chip? = null
     private var terminalName: TextView? = null
 
     private var connectivityManager: ConnectivityManager? = null
@@ -36,21 +51,23 @@ class HomeFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
         Log.d("HomeFragment", "Creating View")
 
-        view.findViewById<MaterialButton>(R.id.btn_payment).setOnClickListener {
+        loadTransactions()
+
+        // Find the LinearLayout containers instead of MaterialButtons
+        view.findViewById<View>(R.id.btn_payment).setOnClickListener {
             findNavController().navigate(R.id.paymentFragment)
         }
-        view.findViewById<MaterialButton>(R.id.btn_registration).setOnClickListener {
+        view.findViewById<View>(R.id.btn_registration).setOnClickListener {
             findNavController().navigate(R.id.registrationFragment)
         }
-        view.findViewById<FloatingActionButton>(R.id.btn_admin).setOnClickListener {
+        view.findViewById<View>(R.id.btn_admin).setOnClickListener {
             findNavController().navigate(R.id.adminFragment)
         }
 
-        statusIcon = view.findViewById(R.id.statusIcon)
-        statusText = view.findViewById(R.id.statusText)
+        statusChip = view.findViewById(R.id.statusChip)
         terminalName = view.findViewById(R.id.terminalName)
 
-        setTerminalName("Main Device")
+        setTerminalName("Main Counter")
         setupConnectivityMonitoring()
         updateConnectionStatus()
     }
@@ -59,6 +76,7 @@ class HomeFragment : Fragment() {
         super.onResume()
         Log.d("HomeFragment", "Resuming View")
         updateConnectionStatus()
+        loadTransactions()
     }
 
     override fun onDestroyView() {
@@ -67,6 +85,95 @@ class HomeFragment : Fragment() {
         networkCallback?.let {
             connectivityManager?.unregisterNetworkCallback(it)
         }
+    }
+
+    private fun loadTransactions() {
+        lifecycleScope.launch {
+            updateRecentTransactions()
+            updateTodayCounts()
+        }
+    }
+
+    private suspend fun updateTodayCounts() {
+        try {
+            // Fetch counts from database
+            val paymentCount = transactionDetailsHistoryRepository.getTodaysPaymentCount()
+            val registrationCount = transactionDetailsHistoryRepository.getTodaysRegistrationCount()
+
+            // Update UI on main thread
+            requireView().apply {
+                findViewById<TextView>(R.id.transactionCount).text =
+                    resources.getQuantityString(
+                        R.plurals.transactions_today,
+                        paymentCount,
+                        paymentCount
+                    )
+
+                findViewById<TextView>(R.id.registrationCount).text =
+                    resources.getQuantityString(
+                        R.plurals.registrations_today,
+                        registrationCount,
+                        registrationCount
+                    )
+            }
+
+
+        } catch (e: Exception) {
+            Log.e("HomeFragment", "Error loading today's counts", e)
+        }
+    }
+
+    private suspend fun updateRecentTransactions() {
+        val transactions = transactionDetailsHistoryRepository.getNewestHistory(2).map { it.toDomain() }
+        val transactionsHeaderContainer = requireView().findViewById<View>(R.id.transactionsHeaderContainer)
+        val transaction1Card = requireView().findViewById<View>(R.id.transaction1Card)
+        val transaction2Card = requireView().findViewById<View>(R.id.transaction2Card)
+
+        if (transactions.isEmpty()) {
+            transactionsHeaderContainer.visibility = View.GONE
+            transaction1Card.visibility = View.GONE
+            transaction2Card.visibility = View.GONE
+        } else {
+            transactionsHeaderContainer.visibility = View.VISIBLE
+            transaction1Card.visibility = View.VISIBLE
+
+            // Populate first transaction
+            val firstTransaction = transactions[0]
+            requireView().apply {
+                findViewById<TextView>(R.id.transaction1Title).text = formatTransactionTitle(firstTransaction)
+                findViewById<TextView>(R.id.transaction1Wallet).text = firstTransaction.walletNumber
+                findViewById<TextView>(R.id.transaction1Date).text = firstTransaction.getFormattedTimestamp()
+                findViewById<TextView>(R.id.transaction1Amount).text = firstTransaction.getFormattedAmount()
+            }
+
+            // Handle second transaction
+            if (transactions.size >= 2) {
+                transaction2Card.visibility = View.VISIBLE
+                val secondTransaction = transactions[1]
+                requireView().apply {
+                    findViewById<TextView>(R.id.transaction2Title).text = formatTransactionTitle(secondTransaction)
+                    findViewById<TextView>(R.id.transaction2Wallet).text = secondTransaction.walletNumber
+                    findViewById<TextView>(R.id.transaction2Date).text = secondTransaction.getFormattedTimestamp()
+                    findViewById<TextView>(R.id.transaction2Amount).text = secondTransaction.getFormattedAmount()
+                }
+            } else {
+                transaction2Card.visibility = View.GONE
+            }
+        }
+    }
+
+    private fun formatTransactionTitle(transaction: TransactionDetails): String {
+        val type = when (transaction.transactionType) {
+            TransactionType.PAYMENT -> "Payment"
+            else -> "Registration"
+        }
+
+        val status = when (transaction.transactionStatus) {
+            TransactionStatus.SUCCESS -> "Successful"
+            else -> "Failed"
+        }
+
+        return "$type $status"
     }
 
     private fun setupConnectivityMonitoring() {
@@ -106,24 +213,32 @@ class HomeFragment : Fragment() {
 
     @SuppressLint("SetTextI18n")
     fun setConnectionStatus(isConnected: Boolean) {
-        statusIcon?.let { icon ->
-            statusText?.let { text ->
-                if (isConnected) {
-                    icon.setImageResource(R.drawable.ic_connection)
-                    icon.imageTintList = ContextCompat.getColorStateList(requireContext(), R.color.primary)
-                    text.text = "Connected"
-                } else {
-                    icon.setImageResource(R.drawable.ic_disconnected)
-                    icon.imageTintList = ContextCompat.getColorStateList(requireContext(), R.color.error)
-                    text.text = "Disconnected"
-                }
+        statusChip?.let { chip ->
+            if (isConnected) {
+                chip.text = "Online"
+                chip.chipIcon = ContextCompat.getDrawable(requireContext(), R.drawable.ic_connection)
+                chip.chipIconTint = ContextCompat.getColorStateList(requireContext(), R.color.success)
+                chip.chipBackgroundColor = ContextCompat.getColorStateList(requireContext(), R.color.surface)
+                chip.chipStrokeColor = ContextCompat.getColorStateList(requireContext(), R.color.success)
+                chip.setTextColor(ContextCompat.getColor(requireContext(), R.color.success))
+            } else {
+                chip.text = "Offline"
+                chip.chipIcon = ContextCompat.getDrawable(requireContext(), R.drawable.ic_disconnected)
+                chip.chipIconTint = ContextCompat.getColorStateList(requireContext(), R.color.error)
+                chip.chipBackgroundColor = ContextCompat.getColorStateList(requireContext(), R.color.surface)
+                chip.chipStrokeColor = ContextCompat.getColorStateList(requireContext(), R.color.error)
+                chip.setTextColor(ContextCompat.getColor(requireContext(), R.color.error))
             }
         }
     }
 
-    fun setCustomConnectionStatus(statusMessage: String, iconResId: Int, iconTintColorResId: Int) {
-        statusIcon?.setImageResource(iconResId)
-        statusIcon?.imageTintList = ContextCompat.getColorStateList(requireContext(), iconTintColorResId)
-        statusText?.text = statusMessage
+    fun setCustomConnectionStatus(statusMessage: String, iconResId: Int, iconTintColorResId: Int, backgroundColorResId: Int, textColorResId: Int) {
+        statusChip?.apply {
+            text = statusMessage
+            chipIcon = ContextCompat.getDrawable(requireContext(), iconResId)
+            chipIconTint = ContextCompat.getColorStateList(requireContext(), iconTintColorResId)
+            chipBackgroundColor = ContextCompat.getColorStateList(requireContext(), backgroundColorResId)
+            setTextColor(ContextCompat.getColor(requireContext(), textColorResId))
+        }
     }
 }

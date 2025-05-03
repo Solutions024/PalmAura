@@ -11,6 +11,7 @@ data class TransactionDetailsEntity(
     val timestamp: LocalDateTime,
     val amount: String,
     val currency: String,
+    val walletNumber: String?,
     val description: String?,
     val referenceNumber: String?,
     val transactionType: TransactionType,

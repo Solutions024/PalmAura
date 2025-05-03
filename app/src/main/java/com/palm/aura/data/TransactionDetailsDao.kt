@@ -20,9 +20,28 @@ interface TransactionDetailsDao {
     @Query("SELECT * FROM transaction_details ORDER BY timestamp ASC LIMIT 1")
     suspend fun getOldest(): TransactionDetailsEntity?
 
+    @Query("SELECT * FROM transaction_details ORDER BY timestamp DESC LIMIT :limit")
+    suspend fun getNewest(limit: Int): List<TransactionDetailsEntity>
+
     @Delete
     suspend fun delete(transaction: TransactionDetailsEntity)
 
     @Query("DELETE FROM transaction_details")
     suspend fun clear()
+
+    @Query("""
+    SELECT COUNT(*) FROM transaction_details 
+    WHERE transactionType = 'PAYMENT' 
+    AND date(timestamp) = date('now')
+    """)
+    suspend fun getTodaysPaymentCount(): Int
+
+    @Query("""
+    SELECT COUNT(*) FROM transaction_details 
+    WHERE transactionType = 'REGISTRATION' 
+    AND date(timestamp) = date('now')
+    """)
+    suspend fun getTodaysRegistrationCount(): Int
+
 }
+

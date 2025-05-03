@@ -65,11 +65,12 @@
                     android:contentDescription="@string/palm_scan_illustration" />
 
                 <TextView
+                    android:id="@+id/scan_info"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:gravity="center"
-                    android:text="@string/place_your_palm_on_the_scanner"
-                    android:textAppearance="@style/TextAppearance.App.BodySmall"
+                    android:text="@string/scan_info__start_the_scanner"
+                    android:textAppearance="@style/TextAppearance.App.Body"
                     android:textColor="?attr/colorOnSurface" />
             </LinearLayout>
         </com.palm.aura.utils.ShimmerBorderCardView>

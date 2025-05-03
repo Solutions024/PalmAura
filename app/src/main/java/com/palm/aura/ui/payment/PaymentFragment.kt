@@ -11,7 +11,6 @@ import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
 import androidx.navigation.fragment.findNavController
 import com.google.android.material.button.MaterialButton
-import com.google.android.material.textfield.TextInputLayout
 import com.palm.aura.R
 import com.palm.aura.data.TransactionDetails
 import com.palm.aura.data.TransactionType
@@ -65,14 +64,18 @@ class PaymentFragment : Fragment() {
         }
 
         nextButton.setOnClickListener {
-            handleNextButtonClick()
+            validateInput(amountInput.text.toString().trim())
+            if (amountInput.text.toString().trim().isNotBlank()) {
+                handleNextButtonClick()
+            }
+
         }
     }
 
     private fun validateInput(input: String) {
         when {
             input.isBlank() -> {
-                amountInputLayout.error = null
+                amountInputLayout.error = getString(R.string.error_invalid_amount)
                 nextButton.isEnabled = false
             }
             !isValidAmount(input) -> {

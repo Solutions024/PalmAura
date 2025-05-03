@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Dark theme -->
-    <style name="Theme.Aura" parent="Base.Theme.Aura">
+    <!-- Dark theme - Professional & Modern -->
+    <style name="Base.Theme.Aura" parent="Theme.Material3.DayNight.NoActionBar">
         <!-- Primary colors -->
         <item name="colorPrimary">@color/primary</item>
         <item name="colorOnPrimary">@color/on_primary</item>
@@ -36,10 +36,18 @@
         <item name="colorSurfaceVariant">@color/surface_variant</item>
         <item name="colorOnSurfaceVariant">@color/on_surface_variant</item>
 
+        <!-- Surface states -->
+        <item name="colorSurfaceBright">#2D2D2D</item>
+        <item name="colorSurfaceDim">#171717</item>
+
         <!-- Outline colors -->
         <item name="colorOutline">@color/outline</item>
         <item name="colorOutlineVariant">@color/outline_variant</item>
 
         <item name="colorAccent">@color/success</item>
+
+        <!-- Disable light status bar text for dark theme -->
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
     </style>
 </resources>

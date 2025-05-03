@@ -21,6 +21,7 @@ data class TransactionDetails(
     var timestamp: LocalDateTime,
     var amount: String,
     var currency: String,
+    var walletNumber: String? = null,
     var description: String? = null,
     var referenceNumber: String? = null,
     var transactionType: TransactionType,
@@ -33,8 +34,23 @@ data class TransactionDetails(
         BigDecimal.ZERO
     }
 
-    fun getFormattedTimestamp(pattern: DateTimeFormatter = DateTimeFormatter.ofPattern("MMM dd, yyyy")): String {
-        return timestamp.format(pattern)
+    fun getFormattedTimestamp(
+        pattern: DateTimeFormatter = DateTimeFormatter.ofPattern("MMM dd, h:mm a")
+    ): String {
+        val now = LocalDateTime.now()
+        return when {
+            timestamp.toLocalDate() == now.toLocalDate() ->
+                "Today at " + timestamp.format(DateTimeFormatter.ofPattern("h:mm a"))
+
+            timestamp.toLocalDate() == now.minusDays(1).toLocalDate() ->
+                "Yesterday at " + timestamp.format(DateTimeFormatter.ofPattern("h:mm a"))
+
+            timestamp.year == now.year ->
+                timestamp.format(DateTimeFormatter.ofPattern("MMM dd, h:mm a"))
+
+            else ->
+                timestamp.format(DateTimeFormatter.ofPattern("MMM dd, yyyy, h:mm a"))
+        }
     }
 
     fun getFormattedAmount(): String {
@@ -58,6 +74,7 @@ data class TransactionDetails(
         fun create(
             amount: String,
             currency: String,
+            walletNumber: String? = null,
             transactionType: TransactionType,
             transactionStatus: TransactionStatus = TransactionStatus.UNDEFINED,
             orderId: String? = null,
@@ -86,6 +103,7 @@ data class TransactionDetails(
             return TransactionDetails(
                 transactionId = transactionId,
                 timestamp = timestamp,
+                walletNumber = walletNumber,
                 amount = formattedAmount,
                 currency = currency,
                 description = description,

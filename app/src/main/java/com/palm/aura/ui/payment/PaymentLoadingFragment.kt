@@ -126,30 +126,30 @@ class PaymentLoadingFragment : Fragment() {
     private fun processPayment(): Boolean {
         // Simulated payment processing
         transactionDetailsRepository.getTransaction()?.transactionId = generateTransactionId()
+        transactionDetailsRepository.getTransaction()?.walletNumber = "015****9904"
         return (palmRepository.getPalm()?.palmType?:0) == 1
     }
 
     private suspend fun navigateToResultScreen(success: Boolean) {
+        val transaction = transactionDetailsRepository.getTransaction()
+        transaction?.let {
+            it.transactionStatus = if (success) TransactionStatus.SUCCESS else TransactionStatus.FAILURE
+            transactionDetailsHistoryRepository.addToHistory(it.toEntity())
+        }
+
         if (success) {
-            transactionDetailsRepository.getTransaction()?.transactionStatus = TransactionStatus.SUCCESS
             findNavController().navigate(
                 PaymentLoadingFragmentDirections.actionPaymentLoadingFragmentToPaymentSuccessFragment()
             )
         } else {
-            transactionDetailsRepository.getTransaction()?.transactionStatus = TransactionStatus.FAILURE
             findNavController().navigate(
                 PaymentLoadingFragmentDirections.actionPaymentLoadingFragmentToPaymentFailureFragment()
             )
         }
 
-        transactionDetailsRepository.getTransaction()?.let {
-            transactionDetailsHistoryRepository.addToHistory(
-                it.toEntity()
-            )
-        }
-
         Log.d(TAG, "Navigated to ${if (success) "success" else "failure"} screen")
     }
+
 
     private fun generateTransactionId(): String {
         return "TRX${UUID.randomUUID().toString().take(8).uppercase(Locale.US)}".also {

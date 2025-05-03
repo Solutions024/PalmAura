@@ -449,6 +449,7 @@ class DeviceController(
             runningDevice: Map<Long, IDevice>?,
             deviceType: UsbMapTable.DeviceType
         ) {
+            callback.onDeviceOpenStarting()
             Log.i(TAG, "Device created. Index=$deviceIndex, Type=$deviceType")
             deviceThread.execute {
                 try {
@@ -541,6 +542,7 @@ class DeviceController(
     interface DeviceOpenCallback {
         fun onDeviceOpenSuccess()
         fun onDeviceOpenFailed()
+        fun onDeviceOpenStarting()
     }
 
     interface PalmCaptureListener {

@@ -6,20 +6,18 @@ import kotlinx.coroutines.withContext
 
 class TransactionDetailsHistoryRepository(
     private val dao: TransactionDetailsDao,
-    private val maxHistorySize: Int = 2
 ) {
 
     suspend fun addToHistory(transaction: TransactionDetailsEntity) = withContext(Dispatchers.IO) {
-        val count = dao.getAll().size
-        if (count >= maxHistorySize) {
-            val oldest = dao.getOldest()
-            if (oldest != null) dao.delete(oldest)
-        }
         dao.insert(transaction)
     }
 
     suspend fun getAllHistory(): List<TransactionDetailsEntity> = withContext(Dispatchers.IO) {
         dao.getAll()
+    }
+
+    suspend fun getNewestHistory(limit: Int): List<TransactionDetailsEntity> = withContext(Dispatchers.IO) {
+        dao.getNewest(limit)
     }
 
     suspend fun findByType(type: TransactionType): List<TransactionDetailsEntity> = withContext(Dispatchers.IO) {
@@ -33,4 +31,13 @@ class TransactionDetailsHistoryRepository(
     suspend fun clearHistory() = withContext(Dispatchers.IO) {
         dao.clear()
     }
+
+    suspend fun getTodaysPaymentCount() = withContext(Dispatchers.IO){
+        dao.getTodaysPaymentCount()
+    }
+
+    suspend fun getTodaysRegistrationCount() = withContext(Dispatchers.IO){
+        dao.getTodaysRegistrationCount()
+    }
 }
+

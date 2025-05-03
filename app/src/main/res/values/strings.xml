@@ -3,27 +3,26 @@
     <string name="registration">Registration</string>
     <string name="scan_your_palm_to_create_your_payment_profile">Scan your palm to create your payment profile</string>
     <string name="palm_scan_illustration">Palm scan illustration</string>
-    <string name="place_your_palm_on_the_scanner">Place your palm on the scanner</string>
     <string name="start_scan_button_text">Start Scanning</string>
     <string name="stop_scan_button_text">Stop Scanning</string>
     <string name="amount">Amount</string>
     <string name="enter_amount">Enter amount</string>
-    <string name="home_pymnt_btn_txt">Pay</string>
+    <string name="home_pymnt_btn_txt">Process Payment</string>
     <string name="home_reg_btn_txt">Register</string>
     <string name="admin_button_description">Admin Actions</string>
     <string name="welcome">Welcome</string>
 
     <string name="error_minimum_amount">Minimum transaction amount is %s Taka!</string>
     <string name="error_invalid_amount">Please enter a valid amount.</string>
-    <string name="prompt_scan_palm">Scan your palm to pay <b>BDT %s</b></string>
-    <string name="payment_scan_pymt_amount">Scan your palm to pay <b>BDT %s</b></string>
+    <string name="prompt_scan_palm">Scan your palm to pay <b> %s</b></string>
+    <string name="payment_scan_pymt_amount">Scan your palm to pay <b> %s</b></string>
     <string name="payment">Payment</string>
     <string name="payment_enter_amount">Enter the payment amount below</string>
     <string name="payment_continue_2_scan">Continue to Payment</string>
 
-    <string name="payment_amount_instructions">Please scan your palm to confirm payment of BDT %s</string>
+    <string name="payment_amount_instructions">Please scan your palm to confirm payment of %s</string>
     <string name="scanning">Scanning…</string>
-    <string name="payment_successful_format">Payment of BDT %s successful!\nTransaction ID: %s</string>
+    <string name="payment_successful_format">Payment of %s successful!\nTransaction ID: %s</string>
     <string name="connecting_text">Connecting....</string>
 
     <string name="processing_payment">Processing Payment</string>
@@ -44,6 +43,19 @@
     <string name="go_to_home">Home</string>
     <string name="view_receipt">View Details</string>
     <string name="starting_scan_button_text">Starting…</string>
+
+    <string name="place_your_palm_on_the_scanner">Place your palm on the scanner</string>
+    <string name="scan_info__start_the_scanner">Please start the scanner first!</string>
+
+    <plurals name="transactions_today">
+        <item quantity="one">%d Transaction</item>
+        <item quantity="other">%d Transactions</item>
+    </plurals>
+
+    <plurals name="registrations_today">
+        <item quantity="one">%d New Registration</item>
+        <item quantity="other">%d New Registrations</item>
+    </plurals>
 
 
 </resources>
