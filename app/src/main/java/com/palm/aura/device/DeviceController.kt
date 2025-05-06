@@ -98,6 +98,10 @@ class DeviceController(
         }
     }
 
+    fun getDeviceId(): String? {
+        return (device.get() as? IVeinshine)?.deviceInfo?.serial_num
+    }
+
     /**
      * Opens the device for scanning operations.
      *

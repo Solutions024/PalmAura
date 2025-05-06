@@ -7,7 +7,7 @@
     <string name="stop_scan_button_text">Stop Scanning</string>
     <string name="amount">Amount</string>
     <string name="enter_amount">Enter amount</string>
-    <string name="home_pymnt_btn_txt">Process Payment</string>
+    <string name="home_pymnt_btn_txt">Pay</string>
     <string name="home_reg_btn_txt">Register</string>
     <string name="admin_button_description">Admin Actions</string>
     <string name="welcome">Welcome</string>
@@ -47,15 +47,17 @@
     <string name="place_your_palm_on_the_scanner">Place your palm on the scanner</string>
     <string name="scan_info__start_the_scanner">Please start the scanner first!</string>
 
-    <plurals name="transactions_today">
-        <item quantity="one">%d Transaction</item>
-        <item quantity="other">%d Transactions</item>
-    </plurals>
+    <!--Key sync related strings-->
+    <string name="key_sync">Key Sync</string>
+    <string name="key_sync_enter_details">Enter your merchant credentials</string>
+    <string name="merchant_id">Merchant ID</string>
+    <string name="terminal_id">Terminal ID</string>
+    <string name="password">Password</string>
+    <string name="sync_keys">Sync Keys</string>
+    <string name="syncing">Syncing…</string>
+    <string name="sync_success">Keys synced successfully!</string>
+    <string name="sync_error_invalid">Invalid credentials. Please try again.</string>
 
-    <plurals name="registrations_today">
-        <item quantity="one">%d New Registration</item>
-        <item quantity="other">%d New Registrations</item>
-    </plurals>
 
 
 </resources>

@@ -2,7 +2,7 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
-    alias(libs.plugins.dagger.hilt.android) // ✅ Hilt plugin
+    alias(libs.plugins.dagger.hilt.android)
     id("androidx.navigation.safeargs.kotlin")
     id("com.google.devtools.ksp")
 }
@@ -40,6 +40,15 @@ android {
         named("main") {
             jniLibs.srcDirs("libs")
         }
+        main {
+            res.srcDirs = [
+                'src/main/res/layouts/payment',
+                'src/main/res/layouts/registration',
+                'src/main/res/layouts/admin',
+                'src/main/res/layouts',
+                'src/main/res'
+            ]
+        }
     }
 
     kotlinOptions {
@@ -49,6 +58,7 @@ android {
     buildFeatures {
         compose = true
         viewBinding = true
+        //noinspection DataBindingWithoutKapt
         dataBinding = true
     }
 }
@@ -71,8 +81,8 @@ dependencies {
     implementation(libs.androidx.coordinatorlayout)
 
     // Navigation
-    implementation(libs.androidx.navigation.ui)
-    implementation(libs.androidx.navigation.fragment)
+    implementation libs.androidx.navigation.fragment.ktx
+    implementation libs.androidx.navigation.ui.ktx
 
     // Media
     implementation(libs.androidx.media3.common.ktx)
@@ -106,4 +116,10 @@ dependencies {
     // Debug
     debugImplementation(libs.androidx.ui.tooling)
     debugImplementation(libs.androidx.ui.test.manifest)
+
+    implementation(libs.kotlinx.serialization.json)
+
+    implementation(libs.okhttp)
+    implementation(libs.okhttp.urlconnection) // For URLConnection support
+    implementation(libs.okhttp.logging.interceptor) // For logging
 }

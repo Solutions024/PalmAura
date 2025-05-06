@@ -33,13 +33,13 @@ class MwServer private constructor(
     /**
      * Get the complete REST API URL (protocol://serverIp:port)
      */
-    val restUrl: String
+    val baseRestUrl: String
         get() = "$restProtocol://$serverIp:$restPort"
 
     /**
      * Get the complete WebSocket URL (protocol://serverIp:port)
      */
-    val wsUrl: String
+    val baseWsUrl: String
         get() = "$wsProtocol://$serverIp:$wsPort"
 
     override fun equals(other: Any?): Boolean {
@@ -55,9 +55,5 @@ class MwServer private constructor(
 
     override fun hashCode(): Int {
         return listOf(serverIp, restPort, wsPort, restProtocol, wsProtocol).hashCode()
-    }
-
-    override fun toString(): String {
-        return "MwServer(serverIp='$serverIp', restUrl='$restUrl', wsUrl='$wsUrl')"
     }
 }

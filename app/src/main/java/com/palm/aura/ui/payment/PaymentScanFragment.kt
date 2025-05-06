@@ -138,7 +138,6 @@ class PaymentScanFragment : Fragment(), DeviceController.PalmCaptureListener {
         Log.d(TAG, "Starting palm scan")
         scanButton.isEnabled = false
         isStarting = true
-        updateButtonText(R.string.starting_scan_button_text)
 
         deviceController.openDevice(object : DeviceController.DeviceOpenCallback {
             override fun onDeviceOpenSuccess() {
@@ -156,7 +155,7 @@ class PaymentScanFragment : Fragment(), DeviceController.PalmCaptureListener {
             }
 
             override fun onDeviceOpenStarting() {
-                Log.d(TAG, "Device opening...")
+                updateButtonText(R.string.starting_scan_button_text)
             }
         })
     }

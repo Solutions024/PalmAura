@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="SERVER_IP">192.168.68.100</string>
+    <string name="SERVER_IP">192.168.222.236</string>
     <string name="REST_PORT">88</string>
     <string name="WS_PORT">87</string>
     <string name="REST_PROTOCOL">http</string>

@@ -1,7 +1,12 @@
 package com.palm.aura.utils
 
 import android.annotation.SuppressLint
+import android.content.Context
+import android.provider.Settings
 import com.palm.aura.data.TransactionType
+import com.palm.aura.encryption.SecretManager
+import com.palm.aura.encryption.SecretProvider
+import com.palm.aura.encryption.TimeSource
 import java.text.SimpleDateFormat
 import java.util.*
 
@@ -25,3 +30,22 @@ fun generateOrderId(transactionType: TransactionType): String {
     // Ensure the final order ID length is within the 15 character limit
     return orderId.take(15)
 }
+
+fun secureWipe(array: CharArray) {
+    array.fill('\u0000')
+}
+
+fun secureWipe(builder: StringBuilder) {
+    for (i in builder.indices) {
+        builder.setCharAt(i, '\u0000')
+    }
+    builder.clear()
+}
+
+@SuppressLint("HardwareIds")
+fun getAndroidId(context: Context): String {
+    return Settings.Secure.getString(context.contentResolver, Settings.Secure.ANDROID_ID)
+}
+
+
+

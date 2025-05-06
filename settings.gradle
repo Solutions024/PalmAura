@@ -13,6 +13,7 @@ pluginManagement {
     }
     plugins {
         id("dagger.hilt.android.plugin") version "2.48" // or latest
+        id("androidx.navigation.safeargs.kotlin") version "2.8.9"
     }
 }
 dependencyResolutionManagement {
@@ -20,6 +21,7 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        gradlePluginPortal()
     }
 }
 

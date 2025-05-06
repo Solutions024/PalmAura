@@ -30,7 +30,7 @@
             app:cornerRadius="16dp"
             android:layout_width="match_parent"
             android:text="Key Sync"
-            app:icon="@drawable/ic_login"
+            app:icon="@drawable/ic_key_sync"
             android:layout_marginBottom="16dp" />
 
         <com.google.android.material.button.MaterialButton

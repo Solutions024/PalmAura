@@ -11,25 +11,24 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
-import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
-import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
-import com.google.android.material.chip.Chip
-import com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
 import com.palm.aura.R
-import com.palm.aura.data.TransactionDetails
-import com.palm.aura.data.TransactionDetailsEntity
-import com.palm.aura.data.TransactionStatus
-import com.palm.aura.data.TransactionType
 import com.palm.aura.data.toDomain
 import com.palm.aura.repository.TransactionDetailsHistoryRepository
 import dagger.hilt.android.AndroidEntryPoint
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import javax.inject.Inject
+import androidx.core.graphics.toColorInt
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
+import com.google.android.material.card.MaterialCardView
+import com.palm.aura.encryption.AndroidSecureDataProvider
+import com.palm.aura.encryption.SecretManager
+import com.palm.aura.encryption.SecureStorage
+import com.palm.aura.encryption.initializeRAOne
+import com.palm.aura.ui.payment.adapters.TransactionAdapter
 
 @AndroidEntryPoint
 class HomeFragment : Fragment() {
@@ -37,7 +36,8 @@ class HomeFragment : Fragment() {
     @Inject
     lateinit var transactionDetailsHistoryRepository: TransactionDetailsHistoryRepository
 
-    private var statusChip: Chip? = null
+    private var statusDot: View? = null
+    private var connectionStatus: TextView? = null
     private var terminalName: TextView? = null
 
     private var connectivityManager: ConnectivityManager? = null
@@ -52,6 +52,7 @@ class HomeFragment : Fragment() {
         Log.d("HomeFragment", "Creating View")
 
         loadTransactions()
+        context?.let { setupAndroidRAOne(it) }
 
         // Find the LinearLayout containers instead of MaterialButtons
         view.findViewById<View>(R.id.btn_payment).setOnClickListener {
@@ -64,7 +65,8 @@ class HomeFragment : Fragment() {
             findNavController().navigate(R.id.adminFragment)
         }
 
-        statusChip = view.findViewById(R.id.statusChip)
+        statusDot = view.findViewById(R.id.statusDot)
+        connectionStatus = view.findViewById(R.id.statusText)
         terminalName = view.findViewById(R.id.terminalName)
 
         setTerminalName("Main Counter")
@@ -94,29 +96,26 @@ class HomeFragment : Fragment() {
         }
     }
 
+    private fun setupAndroidRAOne(context: Context) {
+        val dataProvider = AndroidSecureDataProvider(context, R.raw.one)
+        val secureStorage = object : SecureStorage {
+            override suspend fun storeEncryptedData(data: CharArray) {
+                SecretManager.getInstance(context).storeEncryptedData("one", String(data))
+            }
+        }
+
+        initializeRAOne(dataProvider, secureStorage)
+    }
+
     private suspend fun updateTodayCounts() {
         try {
-            // Fetch counts from database
             val paymentCount = transactionDetailsHistoryRepository.getTodaysPaymentCount()
             val registrationCount = transactionDetailsHistoryRepository.getTodaysRegistrationCount()
 
-            // Update UI on main thread
             requireView().apply {
-                findViewById<TextView>(R.id.transactionCount).text =
-                    resources.getQuantityString(
-                        R.plurals.transactions_today,
-                        paymentCount,
-                        paymentCount
-                    )
-
-                findViewById<TextView>(R.id.registrationCount).text =
-                    resources.getQuantityString(
-                        R.plurals.registrations_today,
-                        registrationCount,
-                        registrationCount
-                    )
+                findViewById<TextView>(R.id.transactionCount).text = paymentCount.toString()
+                findViewById<TextView>(R.id.registrationCount).text = registrationCount.toString()
             }
-
 
         } catch (e: Exception) {
             Log.e("HomeFragment", "Error loading today's counts", e)
@@ -124,56 +123,26 @@ class HomeFragment : Fragment() {
     }
 
     private suspend fun updateRecentTransactions() {
-        val transactions = transactionDetailsHistoryRepository.getNewestHistory(2).map { it.toDomain() }
-        val transactionsHeaderContainer = requireView().findViewById<View>(R.id.transactionsHeaderContainer)
-        val transaction1Card = requireView().findViewById<View>(R.id.transaction1Card)
-        val transaction2Card = requireView().findViewById<View>(R.id.transaction2Card)
+        val transactions = transactionDetailsHistoryRepository
+            .getNewestHistory(10)
+            .map { it.toDomain() }
+
+        val header = requireView().findViewById<View>(R.id.transactionsHeaderContainer)
+        val recycler = requireView().findViewById<RecyclerView>(R.id.transactionsRecycler)
+        val container = requireView().findViewById<MaterialCardView>(R.id.transactions)
 
         if (transactions.isEmpty()) {
-            transactionsHeaderContainer.visibility = View.GONE
-            transaction1Card.visibility = View.GONE
-            transaction2Card.visibility = View.GONE
+            header.visibility = View.GONE
+            recycler.visibility = View.GONE
+            container.visibility = View.GONE
         } else {
-            transactionsHeaderContainer.visibility = View.VISIBLE
-            transaction1Card.visibility = View.VISIBLE
+            header.visibility = View.VISIBLE
+            recycler.visibility = View.VISIBLE
+            container.visibility = View.VISIBLE
 
-            // Populate first transaction
-            val firstTransaction = transactions[0]
-            requireView().apply {
-                findViewById<TextView>(R.id.transaction1Title).text = formatTransactionTitle(firstTransaction)
-                findViewById<TextView>(R.id.transaction1Wallet).text = firstTransaction.walletNumber
-                findViewById<TextView>(R.id.transaction1Date).text = firstTransaction.getFormattedTimestamp()
-                findViewById<TextView>(R.id.transaction1Amount).text = firstTransaction.getFormattedAmount()
-            }
-
-            // Handle second transaction
-            if (transactions.size >= 2) {
-                transaction2Card.visibility = View.VISIBLE
-                val secondTransaction = transactions[1]
-                requireView().apply {
-                    findViewById<TextView>(R.id.transaction2Title).text = formatTransactionTitle(secondTransaction)
-                    findViewById<TextView>(R.id.transaction2Wallet).text = secondTransaction.walletNumber
-                    findViewById<TextView>(R.id.transaction2Date).text = secondTransaction.getFormattedTimestamp()
-                    findViewById<TextView>(R.id.transaction2Amount).text = secondTransaction.getFormattedAmount()
-                }
-            } else {
-                transaction2Card.visibility = View.GONE
-            }
+            recycler.layoutManager = LinearLayoutManager(requireContext())
+            recycler.adapter = TransactionAdapter(transactions)
         }
-    }
-
-    private fun formatTransactionTitle(transaction: TransactionDetails): String {
-        val type = when (transaction.transactionType) {
-            TransactionType.PAYMENT -> "Payment"
-            else -> "Registration"
-        }
-
-        val status = when (transaction.transactionStatus) {
-            TransactionStatus.SUCCESS -> "Successful"
-            else -> "Failed"
-        }
-
-        return "$type $status"
     }
 
     private fun setupConnectivityMonitoring() {
@@ -207,38 +176,16 @@ class HomeFragment : Fragment() {
         }
     }
 
-    fun setTerminalName(name: String) {
+    private fun setTerminalName(name: String) {
         terminalName?.text = name
     }
 
     @SuppressLint("SetTextI18n")
     fun setConnectionStatus(isConnected: Boolean) {
-        statusChip?.let { chip ->
-            if (isConnected) {
-                chip.text = "Online"
-                chip.chipIcon = ContextCompat.getDrawable(requireContext(), R.drawable.ic_connection)
-                chip.chipIconTint = ContextCompat.getColorStateList(requireContext(), R.color.success)
-                chip.chipBackgroundColor = ContextCompat.getColorStateList(requireContext(), R.color.surface)
-                chip.chipStrokeColor = ContextCompat.getColorStateList(requireContext(), R.color.success)
-                chip.setTextColor(ContextCompat.getColor(requireContext(), R.color.success))
-            } else {
-                chip.text = "Offline"
-                chip.chipIcon = ContextCompat.getDrawable(requireContext(), R.drawable.ic_disconnected)
-                chip.chipIconTint = ContextCompat.getColorStateList(requireContext(), R.color.error)
-                chip.chipBackgroundColor = ContextCompat.getColorStateList(requireContext(), R.color.surface)
-                chip.chipStrokeColor = ContextCompat.getColorStateList(requireContext(), R.color.error)
-                chip.setTextColor(ContextCompat.getColor(requireContext(), R.color.error))
-            }
-        }
-    }
+        val color = if (isConnected) "#74fcb5".toColorInt() else "#F44336".toColorInt()
+        statusDot!!.background.setTint(color)
+        val text = if (isConnected) "Connected" else "Disconnected"
+        connectionStatus?.text = text
 
-    fun setCustomConnectionStatus(statusMessage: String, iconResId: Int, iconTintColorResId: Int, backgroundColorResId: Int, textColorResId: Int) {
-        statusChip?.apply {
-            text = statusMessage
-            chipIcon = ContextCompat.getDrawable(requireContext(), iconResId)
-            chipIconTint = ContextCompat.getColorStateList(requireContext(), iconTintColorResId)
-            chipBackgroundColor = ContextCompat.getColorStateList(requireContext(), backgroundColorResId)
-            setTextColor(ContextCompat.getColor(requireContext(), textColorResId))
-        }
     }
 }

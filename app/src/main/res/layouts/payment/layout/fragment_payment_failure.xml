@@ -38,7 +38,7 @@
                     android:layout_marginBottom="32dp"
                     app:lottie_autoPlay="true"
                     app:lottie_loop="false"
-                    app:lottie_rawRes="@raw/payment_failed_animation" />
+                    app:lottie_rawRes="@raw/error_animation" />
 
                 <TextView
                     android:layout_width="match_parent"
