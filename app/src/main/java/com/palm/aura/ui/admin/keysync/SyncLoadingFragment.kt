@@ -10,7 +10,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
 import com.palm.aura.databinding.FragmentKeySyncLoadingBinding
 import com.palm.aura.encryption.EncryptionResult
-import com.palm.aura.encryption.SecretManager
+import com.palm.aura.managers.SecretManager
 import com.palm.aura.encryption.TokenRequestEncryptionManager
 import com.palm.aura.external.ApiClient
 import com.palm.aura.factory.MwServerFactory
@@ -24,6 +24,8 @@ import javax.inject.Inject
 import com.palm.aura.utils.SystemTimeSource
 import com.palm.aura.encryption.SecureSecretProvider
 import com.palm.aura.external.ApiResult
+import com.palm.aura.managers.TokenManager
+import com.palm.aura.schedulers.TokenRefreshScheduler
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -31,13 +33,12 @@ import java.util.*
 
 @AndroidEntryPoint
 class SyncLoadingFragment : Fragment() {
+
     private val TAG = "SyncLoadingFragment"
 
     @Inject lateinit var merchantRepository: MerchantRepository
     private var _binding: FragmentKeySyncLoadingBinding? = null
     private val binding get() = _binding!!
-
-    private lateinit var baseUrl: String
 
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?
@@ -48,17 +49,19 @@ class SyncLoadingFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        baseUrl = MwServerFactory.fromResources(this).baseRestUrl
+        Log.d(TAG, "onViewCreated: Starting key sync process")
         startKeySync()
     }
 
     private fun startKeySync() {
         val merchant = merchantRepository.getMerchant()
         if (merchant == null) {
-            Log.e(TAG, "Merchant data not available")
+            Log.e(TAG, "startKeySync: Merchant data is missing. Aborting.")
             navigateToFailure(errorCode = 1001, errorMessage = "Merchant not found.")
             return
         }
+
+        Log.d(TAG, "startKeySync: Merchant data loaded: ${merchant.terminalId}")
 
         val encryptionManager = TokenRequestEncryptionManager(
             secretProvider = SecureSecretProvider(SecretManager.getInstance(requireContext())),
@@ -70,38 +73,49 @@ class SyncLoadingFragment : Fragment() {
 
         viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
             try {
-                when (val result = encryptionManager.encryptPayload(
+                val encryptionResult = encryptionManager.encryptPayload(
                     id = getAndroidId(requireContext()),
                     passkey = merchant.passkey
-                )) {
+                )
+
+                when (encryptionResult) {
                     is EncryptionResult.Success -> {
-                        val success = postEncryptedPayload(result)
+                        Log.d(TAG, "Encryption successful. Proceeding to send payload to server.")
+                        val success = postEncryptedPayload(encryptionResult)
                         if (success) {
+                            Log.d(TAG, "Token successfully obtained and stored.")
                             navigateToSuccess(syncedKeysCount = 1)
                         } else {
+                            Log.e(TAG, "Failed to post encrypted payload to server.")
                             navigateToFailure(1002, "Failed to sync with server.")
                         }
                     }
+
                     is EncryptionResult.Failure -> {
-                        Log.e(TAG, "Encryption failed: ${result.error}")
+                        Log.e(TAG, "Encryption failed with error: ${encryptionResult.error}")
                         navigateToFailure(1003, "Encryption failed.")
                     }
                 }
             } catch (e: Exception) {
-                Log.e(TAG, "Unexpected error during encryption: ${e.message}", e)
+                Log.e(TAG, "Unexpected error during key sync: ${e.message}", e)
                 navigateToFailure(1004, "Unexpected error occurred.")
             }
         }
     }
 
     private suspend fun postEncryptedPayload(result: EncryptionResult.Success): Boolean {
+        val context = requireContext()
+        val baseUrl = MwServerFactory.fromResources(context).baseRestUrl
         val tokenObtainUrl = "$baseUrl/api/v1/terminal/token/obtain"
+
+        Log.d(TAG, "Posting encrypted payload to: $tokenObtainUrl")
+
         val headers = mapOf("x-signature" to result.signature)
         val payload = JSONObject().apply {
             put("encrypted_data", result.encryptedData)
         }
 
-        Log.d(TAG, "Payload: $payload, Signature: $headers")
+        val tokenManager = TokenManager.getInstance(context)
 
         return when (val apiResult = ApiClient.post(
             url = tokenObtainUrl,
@@ -109,19 +123,51 @@ class SyncLoadingFragment : Fragment() {
             payload = payload.toString()
         )) {
             is ApiResult.Success -> {
-                val success = apiResult.json.optBoolean("success", false)
-                if (success) {
-                    Log.d(TAG, "Token obtained successfully")
+                Log.d(TAG, "Server response: ${apiResult.json}")
+                if (!apiResult.json.optBoolean("success", false)) {
+                    Log.e(TAG, "API response returned success=false")
+                    return false
+                }
+
+                val data = apiResult.json.optJSONObject("data") ?: run {
+                    Log.e(TAG, "Missing 'data' object in successful response.")
+                    return false
+                }
+
+                val accessToken = data.optString("access_token")
+                val refreshToken = data.optString("refresh_token")
+                val accessTokenExpiresAt = data.optLong("access_token_expires_at", 0L)
+                val refreshTokenExpiresAt = data.optLong("refresh_token_expires_at", 0L)
+
+                Log.d(TAG, """
+                    Token received:
+                    - accessToken: ${accessToken.take(10)}... (length: ${accessToken.length})
+                    - refreshToken: ${refreshToken.take(10)}... (length: ${refreshToken.length})
+                    - accessTokenExpiresAt: $accessTokenExpiresAt
+                    - refreshTokenExpiresAt: $refreshTokenExpiresAt
+                """.trimIndent())
+
+                val saveResult = tokenManager.saveTokens(
+                    accessToken = accessToken,
+                    refreshToken = refreshToken,
+                    accessTokenExpiresAt = accessTokenExpiresAt,
+                    refreshTokenExpiresAt = refreshTokenExpiresAt
+                )
+
+                if (saveResult.isSuccess) {
+                    Log.d(TAG, "Tokens saved securely. Scheduling refresh.")
+                    TokenRefreshScheduler.schedule(
+                        context, accessTokenExpiresAt
+                    )
                     true
                 } else {
-                    Log.e(TAG, "Server rejected request: ${apiResult.json.optString("message")}")
+                    Log.e(TAG, "Failed to save tokens: ${saveResult.exceptionOrNull()?.message}")
                     false
                 }
             }
 
             is ApiResult.HttpError -> {
-                val message = apiResult.json?.optString("message") ?: "HTTP error ${apiResult.code}"
-                Log.e(TAG, "HTTP error: $message")
+                Log.e(TAG, "HTTP error (${apiResult.code}): ${apiResult.json?.optString("message")}")
                 false
             }
 
@@ -132,13 +178,14 @@ class SyncLoadingFragment : Fragment() {
         }
     }
 
-
     private fun navigateToSuccess(syncedKeysCount: Int) {
-        viewLifecycleOwner.lifecycleScope.launch(Dispatchers.Main) {
-            val formattedTime = DateTimeFormatter.ofPattern("MMMM dd, yyyy hh:mm a", Locale.getDefault())
-                .withZone(ZoneId.systemDefault())
-                .format(Instant.now())
+        val formattedTime = DateTimeFormatter.ofPattern("MMMM dd, yyyy hh:mm a", Locale.getDefault())
+            .withZone(ZoneId.systemDefault())
+            .format(Instant.now())
 
+        Log.d(TAG, "Navigation to success screen with $syncedKeysCount key(s) synced at $formattedTime")
+
+        viewLifecycleOwner.lifecycleScope.launch(Dispatchers.Main) {
             val direction = SyncLoadingFragmentDirections.actionSyncLoadingToSuccess(
                 syncedKeysCount = syncedKeysCount,
                 lastSyncTimestamp = formattedTime
@@ -148,10 +195,17 @@ class SyncLoadingFragment : Fragment() {
     }
 
     private fun navigateToFailure(errorCode: Int, errorMessage: String) {
+        val formattedTime = DateTimeFormatter.ofPattern("MMMM dd, yyyy hh:mm a", Locale.getDefault())
+            .withZone(ZoneId.systemDefault())
+            .format(Instant.now())
+
+        Log.e(TAG, "Navigation to failure screen. Code: $errorCode, Message: $errorMessage, Time: $formattedTime")
+
         viewLifecycleOwner.lifecycleScope.launch(Dispatchers.Main) {
             val direction = SyncLoadingFragmentDirections.actionSyncLoadingToFailure(
                 errorCode = errorCode,
-                errorMessage = errorMessage
+                errorMessage = errorMessage,
+                errorTimestamp = formattedTime
             )
             findNavController().navigate(direction)
         }
@@ -159,6 +213,8 @@ class SyncLoadingFragment : Fragment() {
 
     override fun onDestroyView() {
         super.onDestroyView()
+        Log.d(TAG, "Fragment view destroyed")
         _binding = null
     }
 }
+

@@ -137,14 +137,6 @@
             app:exitAnim="@anim/slide_out_left"
             app:popEnterAnim="@anim/slide_in_left"
             app:popExitAnim="@anim/slide_out_right">
-
-            <argument
-                android:name="syncedKeysCount"
-                app:argType="integer" />
-
-            <argument
-                android:name="lastSyncTimestamp"
-                app:argType="string" />
         </action>
 
         <!-- Action to failure fragment -->
@@ -155,14 +147,6 @@
             app:exitAnim="@anim/slide_out_left"
             app:popEnterAnim="@anim/slide_in_left"
             app:popExitAnim="@anim/slide_out_right">
-
-            <argument
-                android:name="errorCode"
-                app:argType="integer" />
-
-            <argument
-                android:name="errorMessage"
-                app:argType="string" />
         </action>
 
     </fragment>
@@ -172,6 +156,13 @@
         android:name="com.palm.aura.ui.admin.keysync.SyncSuccessFragment"
         android:label="Sync Successful"
         tools:layout="@layout/fragment_key_sync_success">
+        <argument
+            android:name="syncedKeysCount"
+            app:argType="integer" />
+        <argument
+            android:name="lastSyncTimestamp"
+            app:argType="string" />
+
         <action
             android:id="@+id/action_syncSuccessFragment_to_homeFragment"
             app:destination="@id/homeFragment"
@@ -184,6 +175,16 @@
         android:name="com.palm.aura.ui.admin.keysync.SyncFailureFragment"
         android:label="Sync Failed"
         tools:layout="@layout/fragment_key_sync_failure">
+        <argument
+            android:name="errorCode"
+            app:argType="integer" />
+        <argument
+            android:name="errorMessage"
+            app:argType="string" />
+        <argument
+            android:name="errorTimestamp"
+            app:argType="string" />
+
         <action
             android:id="@+id/action_syncFailureFragment_to_homeFragment"
             app:destination="@id/homeFragment"

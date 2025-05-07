@@ -4,9 +4,6 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.provider.Settings
 import com.palm.aura.data.TransactionType
-import com.palm.aura.encryption.SecretManager
-import com.palm.aura.encryption.SecretProvider
-import com.palm.aura.encryption.TimeSource
 import java.text.SimpleDateFormat
 import java.util.*
 

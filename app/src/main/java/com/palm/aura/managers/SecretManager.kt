@@ -1,4 +1,4 @@
-package com.palm.aura.encryption
+package com.palm.aura.managers
 
 import android.content.Context
 import android.content.SharedPreferences
@@ -78,7 +78,7 @@ class SecretManager private constructor(context: Context) {
                 Base64.encodeToString(encrypted, Base64.NO_WRAP)
             ).joinToString(IV_SEPARATOR)
 
-            sharedPreferences.edit() { putString(key, encoded) }
+            sharedPreferences.edit { putString(key, encoded) }
             Result.success(Unit)
         } catch (e: Exception) {
             Result.failure(SecurityException("Encryption failed", e))

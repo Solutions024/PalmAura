@@ -1,11 +1,12 @@
 package com.palm.aura.factory
 
+import android.content.Context
 import androidx.fragment.app.Fragment
 import com.palm.aura.R
 import com.palm.aura.utils.MwServer
 
 object MwServerFactory {
-    fun fromResources(context: Fragment): MwServer {
+    fun fromResources(context: Context): MwServer {
         return MwServer.Companion.Builder(
             serverIp = context.getString(R.string.SERVER_IP),
             restPort = context.getString(R.string.REST_PORT),

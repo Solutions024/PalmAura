@@ -23,11 +23,13 @@ import javax.inject.Inject
 import androidx.core.graphics.toColorInt
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import androidx.work.ListenableWorker.Result
 import com.google.android.material.card.MaterialCardView
 import com.palm.aura.encryption.AndroidSecureDataProvider
-import com.palm.aura.encryption.SecretManager
+import com.palm.aura.managers.SecretManager
 import com.palm.aura.encryption.SecureStorage
 import com.palm.aura.encryption.initializeRAOne
+import com.palm.aura.managers.TokenManager
 import com.palm.aura.ui.payment.adapters.TransactionAdapter
 
 @AndroidEntryPoint
@@ -70,7 +72,6 @@ class HomeFragment : Fragment() {
         terminalName = view.findViewById(R.id.terminalName)
 
         setTerminalName("Main Counter")
-        setupConnectivityMonitoring()
         updateConnectionStatus()
     }
 
@@ -145,36 +146,20 @@ class HomeFragment : Fragment() {
         }
     }
 
-    private fun setupConnectivityMonitoring() {
-        connectivityManager = requireContext().getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
-
-        networkCallback = object : ConnectivityManager.NetworkCallback() {
-            override fun onAvailable(network: Network) {
-                if (isAdded) requireActivity().runOnUiThread { setConnectionStatus(true) }
-            }
-
-            override fun onLost(network: Network) {
-                if (isAdded) requireActivity().runOnUiThread { setConnectionStatus(false) }
-            }
-        }
-
-        connectivityManager?.registerDefaultNetworkCallback(networkCallback!!)
-    }
-
     private fun updateConnectionStatus() {
-        val isConnected = isInternetAvailable()
-        setConnectionStatus(isConnected)
-    }
-
-    private fun isInternetAvailable(): Boolean {
-        val network = connectivityManager?.activeNetwork ?: return false
-        val capabilities = connectivityManager?.getNetworkCapabilities(network) ?: return false
-        return capabilities.run {
-            hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ||
-                    hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) ||
-                    hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)
+        lifecycleScope.launch {
+            val isConnected = checkSecureConnection()
+            setConnectionStatus(isConnected)
         }
     }
+
+    private suspend fun checkSecureConnection(): Boolean {
+        val tokenManager = TokenManager.getInstance(requireContext())
+        val accessTokenResult = tokenManager.getAccessToken()
+        val accessToken = accessTokenResult.getOrNull()
+        return !(accessToken.isNullOrEmpty() || tokenManager.isAccessTokenExpired())
+    }
+
 
     private fun setTerminalName(name: String) {
         terminalName?.text = name

@@ -96,30 +96,6 @@
                         android:textColor="?attr/colorOnErrorContainer" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
-
-<!--            <com.google.android.material.chip.ChipGroup-->
-<!--                android:layout_width="wrap_content"-->
-<!--                android:layout_height="wrap_content"-->
-<!--                android:layout_marginTop="8dp">-->
-
-<!--                <com.google.android.material.chip.Chip-->
-<!--                    android:layout_width="wrap_content"-->
-<!--                    android:layout_height="wrap_content"-->
-<!--                    android:text="View Logs"-->
-<!--                    app:chipBackgroundColor="?attr/colorSecondaryContainer"-->
-<!--                    app:chipIcon="@drawable/ic_logs"-->
-<!--                    app:chipIconTint="?attr/colorOnSecondaryContainer" />-->
-
-<!--                <com.google.android.material.chip.Chip-->
-<!--                    android:layout_width="wrap_content"-->
-<!--                    android:layout_height="wrap_content"-->
-<!--                    android:text="Help Center"-->
-<!--                    app:chipBackgroundColor="?attr/colorTertiaryContainer"-->
-<!--                    app:chipIcon="@drawable/ic_help"-->
-<!--                    app:chipIconTint="?attr/colorOnTertiaryContainer" />-->
-
-<!--            </com.google.android.material.chip.ChipGroup>-->
-
         </LinearLayout>
     </ScrollView>
 
@@ -134,7 +110,7 @@
         app:layout_constraintStart_toStartOf="parent">
 
         <com.google.android.material.button.MaterialButton
-            android:id="@+id/support_button"
+            android:id="@+id/home_button"
             style="@style/Widget.App.Button.Outlined"
             android:layout_width="0dp"
             android:layout_height="56dp"

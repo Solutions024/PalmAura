@@ -4,6 +4,7 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.activity.addCallback
 import androidx.fragment.app.Fragment
 import androidx.navigation.fragment.findNavController
 import androidx.navigation.fragment.navArgs
@@ -11,11 +12,9 @@ import com.palm.aura.databinding.FragmentKeySyncSuccessBinding
 
 class SyncSuccessFragment : Fragment() {
 
+    private val args: SyncSuccessFragmentArgs by navArgs()
     private var _binding: FragmentKeySyncSuccessBinding? = null
     private val binding get() = _binding!!
-
-    // Add this line to receive arguments from navigation
-    private val args: SyncSuccessFragmentArgs by navArgs()
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -28,6 +27,12 @@ class SyncSuccessFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+
+        requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner) {
+            findNavController().navigate(
+                SyncSuccessFragmentDirections.actionSyncSuccessFragmentToHomeFragment()
+            )
+        }
 
         // Start success animation
         binding.resultAnimation.apply {
