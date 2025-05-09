@@ -37,9 +37,9 @@ class TransactionAdapter(private val transactions: List<TransactionDetails>) :
         holder.amount.text = transaction.amount
         holder.date.text = transaction.getFormattedTimestamp()
         val color = if (transaction.transactionStatus == TransactionStatus.SUCCESS) {
-            "#74fcb5".toColorInt() // Green
+            "#66BB6A".toColorInt() // Softer Green
         } else {
-            "#F44336".toColorInt() // Red
+            "#FF7043".toColorInt() // Softer Red
         }
         holder.indicatorColor.setBackgroundColor(color)
     }

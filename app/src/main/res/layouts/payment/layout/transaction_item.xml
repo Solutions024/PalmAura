@@ -22,8 +22,9 @@
         <!-- Color Indicator -->
         <View
             android:id="@+id/indicatorColor"
-            android:layout_width="4dp"
-            android:layout_height="0dp"
+            android:layout_width="2dp"
+            android:layout_height="30dp"
+            android:alpha="0.7"
             android:background="?attr/colorPrimary"
             app:layout_constraintTop_toTopOf="parent"
             app:layout_constraintBottom_toBottomOf="parent"
@@ -39,6 +40,7 @@
             android:ellipsize="end"
             android:maxLines="1"
             app:layout_constraintStart_toEndOf="@id/indicatorColor"
+            android:textColor="?attr/colorOnSurfaceVariant"
             app:layout_constraintTop_toTopOf="parent"
             app:layout_constraintEnd_toStartOf="@+id/transactionAmount"
             android:layout_marginStart="8dp"/>
@@ -50,6 +52,8 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="৳0.00"
+            android:textStyle="bold"
+            android:textColor="?attr/colorOnSurfaceVariant"
             app:layout_constraintTop_toTopOf="@id/transactionWallet"
             app:layout_constraintEnd_toEndOf="parent"/>
 
@@ -61,6 +65,7 @@
             android:layout_height="wrap_content"
             android:text="Title"
             android:layout_marginTop="4dp"
+            android:textColor="?attr/colorOnSurfaceVariant"
             app:layout_constraintStart_toStartOf="@id/transactionWallet"
             app:layout_constraintTop_toBottomOf="@id/transactionWallet"
             app:layout_constraintEnd_toStartOf="@id/transactionDate"/>
@@ -73,6 +78,7 @@
             android:layout_height="wrap_content"
             android:text="Today"
             android:alpha="0.7"
+            android:textColor="?attr/colorOutline"
             app:layout_constraintBaseline_toBaselineOf="@id/transactionTitle"
             app:layout_constraintEnd_toEndOf="parent"/>
 

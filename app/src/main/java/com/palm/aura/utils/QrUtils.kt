@@ -1,123 +1,84 @@
 package com.palm.aura.utils
 
 import android.graphics.Bitmap
-import android.graphics.Canvas
 import android.graphics.Color
-import android.graphics.Paint
-import androidx.core.graphics.createBitmap
-import androidx.core.graphics.scale
-import androidx.core.graphics.toColorInt
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.EncodeHintType
-import com.google.zxing.WriterException
 import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
 import com.journeyapps.barcodescanner.BarcodeEncoder
+import androidx.core.graphics.toColorInt
+import androidx.core.graphics.set
+import androidx.core.graphics.get
+import androidx.core.graphics.scale
+import androidx.core.graphics.createBitmap
 
-object QrUtils {
-    private const val QR_CODE_WIDTH = 400
-    private const val QR_CODE_HEIGHT = 400
-    private const val LOGO_SCALE_FACTOR = 5f
+object QRCodeHelper {
+    private const val QR_CODE_SIZE = 400
 
-    @Throws(WriterException::class, IllegalArgumentException::class)
+    @Throws(Exception::class)
     fun generateQRCodeWithLogo(
         data: String,
-        logo: Bitmap?,
+        logo: Bitmap,
         foregroundColorHex: String,
         backgroundColorHex: String
     ): Bitmap {
-        require(data.isNotEmpty()) { "Data cannot be empty" }
-
-        val foregroundColor = foregroundColorHex.toColorInt()
-        val backgroundColor = backgroundColorHex.toColorInt()
-
-        val hints = mapOf(
-            EncodeHintType.ERROR_CORRECTION to ErrorCorrectionLevel.H,
-            EncodeHintType.MARGIN to 1
+        val qrCodeBitmap = generateQRCodeBitmap(data)
+        val coloredBitmap = recolorQRCode(
+            qrCodeBitmap,
+            foregroundColorHex.toColorInt(),
+            backgroundColorHex.toColorInt()
         )
-
-        val qrCodeBitmap = try {
-            BarcodeEncoder().encodeBitmap(data, BarcodeFormat.QR_CODE, QR_CODE_WIDTH, QR_CODE_HEIGHT, hints)
-        } catch (e: WriterException) {
-            throw WriterException("Could not generate QR Code: ${e.message}")
-        }
-
-        val coloredQRCode = recolorQRCode(qrCodeBitmap, foregroundColor, backgroundColor)
-
-        return logo?.let { overlayLogo(coloredQRCode, it) } ?: coloredQRCode
+        return overlayLogo(coloredBitmap, logo)
     }
 
-    private fun recolorQRCode(qrCodeBitmap: Bitmap, foregroundColor: Int, backgroundColor: Int): Bitmap {
-        val width = qrCodeBitmap.width
-        val height = qrCodeBitmap.height
+    private fun generateQRCodeBitmap(data: String): Bitmap {
+        val hints = mapOf(
+            EncodeHintType.ERROR_CORRECTION to ErrorCorrectionLevel.H
+        )
 
-        val pixels = IntArray(width * height)
-        qrCodeBitmap.getPixels(pixels, 0, width, 0, 0, width, height)
+        return try {
+            BarcodeEncoder().encodeBitmap(data, BarcodeFormat.QR_CODE, QR_CODE_SIZE, QR_CODE_SIZE, hints)
+        } catch (e: Exception) {
+            throw Exception("Failed to generate QR Code", e)
+        }
+    }
 
-        for (i in pixels.indices) {
-            pixels[i] = if (pixels[i] == Color.BLACK) foregroundColor else backgroundColor
+    private fun recolorQRCode(original: Bitmap, foreground: Int, background: Int): Bitmap {
+        val width = original.width
+        val height = original.height
+        val config = original.config ?: Bitmap.Config.ARGB_8888
+        val recolored = createBitmap(width, height, config)
+
+        for (x in 0 until width) {
+            for (y in 0 until height) {
+                val pixel = original[x, y]
+                recolored[x, y] = if (pixel == Color.BLACK) foreground else background
+            }
         }
 
-        return Bitmap.createBitmap(pixels, width, height, Bitmap.Config.ARGB_8888)
+        return recolored
     }
 
     private fun overlayLogo(qrCode: Bitmap, logo: Bitmap): Bitmap {
-        val combined = qrCode.copy(qrCode.config ?: Bitmap.Config.ARGB_8888, true)
-        val canvas = Canvas(combined)
+        val logoSize = qrCode.width / 5
+        val resizedLogo = logo.scale(
+            logoSize,
+            (logo.height * logoSize.toFloat() / logo.width).toInt()
+        )
 
-        val logoWidth = (qrCode.width / LOGO_SCALE_FACTOR).toInt()
-        val logoHeight = (logo.height * logoWidth) / logo.width
+        val combined = qrCode.copy(Bitmap.Config.ARGB_8888, true)
+        val centerX = (qrCode.width - resizedLogo.width) / 2
+        val centerY = (qrCode.height - resizedLogo.height) / 2
 
-        val resizedLogo = logo.scale(logoWidth, logoHeight)
-
-        val centerX = (qrCode.width - logoWidth) / 2
-        val centerY = (qrCode.height - logoHeight) / 2
-
-        canvas.drawBitmap(resizedLogo, centerX.toFloat(), centerY.toFloat(), null)
-
-        if (resizedLogo != logo) {
-            resizedLogo.recycle()
+        for (x in 0 until resizedLogo.width) {
+            for (y in 0 until resizedLogo.height) {
+                val pixel = resizedLogo[x, y]
+                if (Color.alpha(pixel) > 0) {
+                    combined[centerX + x, centerY + y] = pixel
+                }
+            }
         }
 
         return combined
-    }
-
-    @Throws(WriterException::class)
-    fun generateQRCodeWithLogoCanvas(data: String, logo: Bitmap?, qrColor: Int, bgColor: Int): Bitmap {
-        require(data.isNotEmpty()) { "Data cannot be empty" }
-
-        val qrCode = generateQRCode(data, qrColor, bgColor)
-
-        if (logo == null) return qrCode
-
-        val result = createBitmap(qrCode.width, qrCode.height)
-        val canvas = Canvas(result)
-        canvas.drawBitmap(qrCode, 0f, 0f, null)
-
-        val logoSize = (qrCode.width / LOGO_SCALE_FACTOR).toInt()
-        val logoX = ((qrCode.width - logoSize) / 2).toFloat()
-        val logoY = ((qrCode.height - logoSize) / 2).toFloat()
-
-        val scaledLogo = logo.scale(logoSize, logoSize)
-        canvas.drawBitmap(scaledLogo, logoX, logoY, Paint())
-
-        qrCode.recycle()
-        if (scaledLogo != logo) {
-            scaledLogo.recycle()
-        }
-
-        return result
-    }
-
-    @Throws(WriterException::class)
-    private fun generateQRCode(data: String, qrColor: Int, bgColor: Int): Bitmap {
-        val hints = mapOf(
-            EncodeHintType.ERROR_CORRECTION to ErrorCorrectionLevel.H,
-            EncodeHintType.MARGIN to 1
-        )
-
-        val encoder = BarcodeEncoder()
-        val qrCode = encoder.encodeBitmap(data, BarcodeFormat.QR_CODE, QR_CODE_WIDTH, QR_CODE_HEIGHT, hints)
-
-        return recolorQRCode(qrCode, qrColor, bgColor)
     }
 }

@@ -1,4 +1,4 @@
-package com.palm.aura.external
+package com.palm.aura.external.http
 
 import android.util.Log
 import kotlinx.coroutines.Dispatchers
@@ -8,6 +8,10 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONObject
 import java.io.IOException
+import java.net.ConnectException
+import java.net.SocketException
+import java.net.SocketTimeoutException
+import java.net.UnknownHostException
 import java.util.concurrent.TimeUnit
 
 sealed class ApiResult {
@@ -78,10 +82,10 @@ object ApiClient {
     }
 
     private fun mapIoException(e: IOException): String = when (e) {
-        is java.net.SocketTimeoutException -> "Request timed out. Check connection."
-        is java.net.ConnectException -> "Cannot connect to server."
-        is java.net.UnknownHostException -> "No internet or host unreachable."
-        is java.net.SocketException -> "Network error: ${e.localizedMessage}"
+        is SocketTimeoutException -> "Request timed out. Check connection."
+        is ConnectException -> "Cannot connect to server."
+        is UnknownHostException -> "No internet or host unreachable."
+        is SocketException -> "Network error: ${e.localizedMessage}"
         else -> "Network error: ${e.localizedMessage}"
     }
 }

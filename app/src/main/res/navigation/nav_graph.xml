@@ -8,7 +8,29 @@
     <fragment
         android:id="@+id/homeFragment"
         android:name="com.palm.aura.ui.home.HomeFragment"
-        android:label="Home"/>
+        android:label="Home">
+        <action
+            android:id="@+id/action_home_to_payment"
+            app:destination="@id/paymentFragment"
+            app:enterAnim="@anim/nav_default_enter_anim"
+            app:exitAnim="@anim/nav_default_exit_anim"
+            app:popEnterAnim="@anim/nav_default_pop_enter_anim"
+            app:popExitAnim="@anim/nav_default_pop_exit_anim" />
+        <action
+            android:id="@+id/action_home_to_registration"
+            app:destination="@id/registrationFragment"
+            app:enterAnim="@anim/nav_default_enter_anim"
+            app:exitAnim="@anim/nav_default_exit_anim"
+            app:popEnterAnim="@anim/nav_default_pop_enter_anim"
+            app:popExitAnim="@anim/nav_default_pop_exit_anim" />
+        <action
+            android:id="@+id/action_home_to_admin"
+            app:destination="@id/adminFragment"
+            app:enterAnim="@anim/nav_default_enter_anim"
+            app:exitAnim="@anim/nav_default_exit_anim"
+            app:popEnterAnim="@anim/nav_default_pop_enter_anim"
+            app:popExitAnim="@anim/nav_default_pop_exit_anim" />
+    </fragment>
 
     <fragment
         android:id="@+id/paymentFragment"
@@ -74,6 +96,13 @@
         android:name="com.palm.aura.ui.payment.PaymentFailureFragment"
         android:label="Payment Failed"
         tools:layout="@layout/fragment_payment_failure">
+        <argument
+            android:name="failureMessage"
+            app:argType="string" />
+        <argument
+            android:name="ReasonCode"
+            app:argType="string" />
+
         <action
             android:id="@+id/action_paymentFailureFragment_to_paymentFragment"
             app:destination="@id/paymentFragment" />
@@ -81,11 +110,6 @@
             android:id="@+id/action_paymentFailureFragment_to_homeFragment2"
             app:destination="@id/homeFragment" />
     </fragment>
-
-    <fragment
-        android:id="@+id/registrationFragment"
-        android:name="com.palm.aura.ui.registration.RegistrationFragment"
-        android:label="Registration"/>
 
     <fragment
         android:id="@+id/adminFragment"
@@ -198,6 +222,79 @@
     </fragment>
 
 
+    <fragment
+        android:id="@+id/registrationFragment"
+        android:name="com.palm.aura.ui.registration.RegistrationFragment"
+        android:label="Register Palm"
+        tools:layout="@layout/fragment_registration">
+
+        <action
+            android:id="@+id/action_registration_to_loading"
+            app:destination="@id/registration_loading_fragment" />
+
+    </fragment>
+
+    <fragment
+        android:id="@+id/registration_loading_fragment"
+        android:name="com.palm.aura.ui.registration.RegistrationLoadingFragment"
+        android:label="Processing Registration"
+        tools:layout="@layout/fragment_registration_loading">
+
+        <action
+            android:id="@+id/action_loading_to_qr_scan"
+            app:destination="@id/registration_qr_scan_fragment" />
+        <action
+            android:id="@+id/action_loading_to_failure"
+            app:destination="@id/registration_failure_fragment" />
+
+    </fragment>
+
+    <fragment
+        android:id="@+id/registration_qr_scan_fragment"
+        android:name="com.palm.aura.ui.registration.RegistrationQrScanFragment"
+        android:label="Scan Qr Registration"
+        tools:layout="@layout/fragment_registration_qr_scan">
+        <argument
+            android:name="callbackUrl"
+            app:argType="string" />
+        <argument
+            android:name="customerId"
+            app:argType="string" />
+
+        <action
+            android:id="@+id/action_qr_scan_to_success_fragment"
+            app:destination="@id/registration_success_fragment" />
+
+        <action
+            android:id="@+id/action_qr_scan_to_failure_fragment"
+            app:destination="@id/registration_failure_fragment" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/registration_success_fragment"
+        android:name="com.palm.aura.ui.registration.RegistrationSuccessFragment"
+        android:label="Registration Successful"
+        tools:layout="@layout/fragment_registration_success">
+        <action
+            android:id="@+id/action_registration_success_to_home"
+            app:destination="@id/homeFragment"/>
+    </fragment>
 
 
+    <fragment
+        android:id="@+id/registration_failure_fragment"
+        android:name="com.palm.aura.ui.registration.RegistrationFailedFragment"
+        android:label="Registration Failure"
+        tools:layout="@layout/fragment_registration_failure">
+        <argument
+            android:name="errorMessage"
+            app:argType="string"/>
+
+        <action
+            android:id="@+id/action_registration_failure_to_home"
+            app:destination="@id/homeFragment"/>
+        <action
+            android:id="@+id/action_registration_failure_to_try_again"
+            app:destination="@id/registrationFragment"/>
+    </fragment>
 </navigation>

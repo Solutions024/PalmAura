@@ -127,6 +127,7 @@
             android:layout_height="56dp"
             android:layout_marginStart="8dp"
             android:layout_weight="1"
+            android:elevation="0dp"
             android:text="Try Again"
             app:icon="@drawable/ic_retry"
             app:iconGravity="textStart"/>

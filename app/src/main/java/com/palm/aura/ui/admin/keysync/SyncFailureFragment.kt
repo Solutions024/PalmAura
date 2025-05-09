@@ -33,7 +33,6 @@ class SyncFailureFragment : Fragment() {
         }
         binding.errorMessage.text = args.errorMessage
         binding.errorTimestamp.text = getFormattedTimestamp()
-
         setupClickListeners()
     }
 

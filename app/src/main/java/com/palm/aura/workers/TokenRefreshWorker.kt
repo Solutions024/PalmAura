@@ -5,8 +5,8 @@ import android.util.Log
 import androidx.hilt.work.HiltWorker
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
-import com.palm.aura.external.ApiClient
-import com.palm.aura.external.ApiResult
+import com.palm.aura.external.http.ApiClient
+import com.palm.aura.external.http.ApiResult
 import com.palm.aura.factory.MwServerFactory
 import com.palm.aura.managers.TokenManager
 import com.palm.aura.schedulers.TokenRefreshScheduler

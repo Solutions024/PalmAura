@@ -1,167 +1,281 @@
 package com.palm.aura.ui.payment
 
-import android.os.Bundle
+import android.os.*
 import android.util.Log
-import android.view.LayoutInflater
-import android.view.View
-import android.view.ViewGroup
-import android.widget.TextView
+import android.view.*
 import androidx.fragment.app.Fragment
 import androidx.navigation.fragment.findNavController
-import com.airbnb.lottie.LottieAnimationView
 import com.airbnb.lottie.LottieDrawable
+import com.api.stream.bean.ClientPalmOutput
 import com.palm.aura.R
-import com.palm.aura.data.TransactionStatus
-import com.palm.aura.data.toEntity
-import com.palm.aura.repository.PalmRepository
-import com.palm.aura.repository.TransactionDetailsHistoryRepository
-import com.palm.aura.repository.TransactionDetailsRepository
+import com.palm.aura.data.*
+import com.palm.aura.databinding.FragmentPaymentLoadingBinding
+import com.palm.aura.device.DeviceController
+import com.palm.aura.external.http.*
+import com.palm.aura.factory.*
+import com.palm.aura.repository.*
 import dagger.hilt.android.AndroidEntryPoint
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
-import java.util.Locale
-import java.util.UUID
+import kotlinx.coroutines.*
+import kotlinx.serialization.json.Json
+import org.json.JSONObject
+import java.time.LocalDateTime
 import javax.inject.Inject
 
 @AndroidEntryPoint
 class PaymentLoadingFragment : Fragment() {
 
-    @Inject
-    lateinit var palmRepository: PalmRepository
+    @Inject lateinit var palmRepository: PalmRepository
+    @Inject lateinit var transactionDetailsRepository: TransactionDetailsRepository
+    @Inject lateinit var transactionDetailsHistoryRepository: TransactionDetailsHistoryRepository
 
-    @Inject
-    lateinit var transactionDetailsRepository: TransactionDetailsRepository
+    private var _binding: FragmentPaymentLoadingBinding? = null
+    private val binding get() = _binding!!
 
-    @Inject
-    lateinit var transactionDetailsHistoryRepository: TransactionDetailsHistoryRepository
-
-    private lateinit var loadingAnimation: LottieAnimationView
-    private lateinit var loadingText: TextView
-    private lateinit var amountValue: TextView
-    private lateinit var dateValue: TextView
-
-    private var paymentJob: Job? = null
+    private lateinit var deviceController: DeviceController
+    private lateinit var mainHandler: Handler
     private val coroutineScope = CoroutineScope(Dispatchers.Main)
+    private var paymentJob: Job? = null
+
+    private var hasNavigated = false
 
     companion object {
         private const val TAG = "PaymentLoadingFragment"
-        private const val ANIMATION_FILE_NAME = "payment_processing_animation.json"
         private const val ANIMATION_SPEED = 1.5f
         private const val VERIFICATION_DELAY_MS = 1500L
         private const val AUTHORIZATION_DELAY_MS = 1500L
         private const val PROCESSING_DELAY_MS = 500L
     }
 
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        Log.d(TAG, "Fragment created")
-    }
-
-    override fun onCreateView(
-        inflater: LayoutInflater,
-        container: ViewGroup?,
-        savedInstanceState: Bundle?
-    ): View? {
-        return inflater.inflate(R.layout.fragment_payment_loading, container, false).also {
-            Log.d(TAG, "Layout inflated")
-        }
+    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
+        _binding = FragmentPaymentLoadingBinding.inflate(inflater, container, false)
+        return binding.root
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        setupViews(view)
-        showTransactionDetails()
+        mainHandler = Handler(Looper.getMainLooper())
+        initializeDeviceController()
+        setupAnimation()
+        displayTransactionDetails()
         startPaymentProcess()
     }
 
-    private fun setupViews(view: View) {
-        loadingAnimation = view.findViewById(R.id.loading_animation)
-        loadingText = view.findViewById(R.id.loading_text)
-        amountValue = view.findViewById(R.id.amount_value)
-        dateValue = view.findViewById(R.id.date_value)
+    private fun initializeDeviceController() {
+        val palmServer = PalmServerFactory.fromResources(this)
+        val modelPath = requireContext().filesDir.toString() + "/models/"
 
-        configureLottieAnimation()
+        deviceController = DeviceController(mainHandler, palmServer, modelPath, requireContext())
+        deviceController.openDevice(object : DeviceController.DeviceOpenCallback {
+            override fun onDeviceOpenStarting() {
+                Log.d(TAG, "Opening device...")
+            }
+
+            override fun onDeviceOpenSuccess() {
+                if (isDeviceReady()) {
+                    Log.d(TAG, "Device ready")
+                } else {
+                    failWithMessage("Device not ready", null)
+                }
+            }
+
+            override fun onDeviceOpenFailed() {
+                failWithMessage("Failed to open device", null)
+            }
+        })
     }
 
-    private fun configureLottieAnimation() {
-        with(loadingAnimation) {
+    private fun isDeviceReady(): Boolean {
+        return deviceController.getAlgorithmStatus() == DeviceController.AlgorithmStatus.ENABLED &&
+                deviceController.isPalmClientCreated() &&
+                deviceController.isDeviceDefined()
+    }
+
+    private fun setupAnimation() {
+        binding.loadingAnimation.apply {
             setAnimation(R.raw.payment_processing_animation)
             repeatCount = LottieDrawable.INFINITE
             speed = ANIMATION_SPEED
             enableMergePathsForKitKatAndAbove(true)
             playAnimation()
         }
-        Log.d(TAG, "Lottie animation configured and started")
     }
 
-    private fun showTransactionDetails() {
-        amountValue.text = transactionDetailsRepository.getTransaction()?.getFormattedAmount() ?: "None"
-        dateValue.text = transactionDetailsRepository.getTransaction()?.getFormattedTimestamp() ?: "None"
-        Log.d(TAG, "Transaction details displayed")
+    private fun displayTransactionDetails() {
+        val transaction = transactionDetailsRepository.getTransaction()
+        binding.amountValue.text = transaction?.getFormattedAmount() ?: "N/A"
+        binding.dateValue.text = transaction?.getFormattedTimestamp() ?: "N/A"
     }
 
     private fun startPaymentProcess() {
         paymentJob = coroutineScope.launch {
-            updateLoadingState(R.string.verifying_payment)
-            delay(VERIFICATION_DELAY_MS)
-
-            updateLoadingState(R.string.authorizing_transaction)
+            if (!verifyPalm()) return@launch
             delay(AUTHORIZATION_DELAY_MS)
-
-            val paymentSuccess = processPayment()
-            delay(PROCESSING_DELAY_MS)
-
-            navigateToResultScreen(paymentSuccess)
+            processPayment()
         }
     }
 
-    private fun updateLoadingState(stringResId: Int) {
-        loadingText.setText(stringResId)
-        Log.d(TAG, "Loading text updated to: ${getString(stringResId)}")
+    private suspend fun verifyPalm(): Boolean {
+        updateLoadingState(R.string.verifying_payment)
+        delay(VERIFICATION_DELAY_MS)
+
+        val palm = palmRepository.getPalm()
+        return if (palm == null) {
+            failWithMessage("Palm not authenticated", null)
+            false
+        } else true
     }
 
-    private fun processPayment(): Boolean {
-        // Simulated payment processing
-        transactionDetailsRepository.getTransaction()?.transactionId = generateTransactionId()
-        transactionDetailsRepository.getTransaction()?.walletNumber = "015****9904"
-        return (palmRepository.getPalm()?.palmType?:0) == 1
-    }
+    private suspend fun processPayment() {
+        updateLoadingState(R.string.processing_payment)
+        delay(PROCESSING_DELAY_MS)
 
-    private suspend fun navigateToResultScreen(success: Boolean) {
+        val palm = palmRepository.getPalm()
+        val frameData = palm?.frameData ?: run {
+            failWithMessage("Palm data missing", null)
+            return
+        }
+
+        val palmMatch = deviceController.findMatchingFeatureId(frameData)
+        if (palmMatch?.resultCode != 0) {
+            failWithMessage("User not Registered", null)
+            return
+        }
+
         val transaction = transactionDetailsRepository.getTransaction()
-        transaction?.let {
-            it.transactionStatus = if (success) TransactionStatus.SUCCESS else TransactionStatus.FAILURE
-            transactionDetailsHistoryRepository.addToHistory(it.toEntity())
+        val amount = transaction?.amount ?: "0.00"
+        val palmType = palm.palmType
+
+        val responseData = sendPaymentApiRequest(palmMatch, palmType, amount)
+        if (responseData.isNullOrEmpty()) {
+            return
         }
 
-        if (success) {
-            findNavController().navigate(
-                PaymentLoadingFragmentDirections.actionPaymentLoadingFragmentToPaymentSuccessFragment()
-            )
-        } else {
-            findNavController().navigate(
-                PaymentLoadingFragmentDirections.actionPaymentLoadingFragmentToPaymentFailureFragment()
-            )
-        }
+        try {
+            val paymentData = Json.decodeFromString<PaymentData>(responseData)
+            val isSuccess = paymentData.paymentInfo.statusCode == "00_0000_000"
 
-        Log.d(TAG, "Navigated to ${if (success) "success" else "failure"} screen")
+            if (isSuccess) {
+                transaction?.apply {
+                    transactionStatus = TransactionStatus.SUCCESS
+                    walletNumber = paymentData.wallet
+                    transactionId = paymentData.paymentInfo.txnId
+                    referenceNumber = paymentData.paymentInfo.paymentReferenceId
+                    orderId = paymentData.paymentInfo.orderId
+                    timestamp = LocalDateTime.now()
+                    transactionDetailsHistoryRepository.addToHistory(toEntity())
+                }
+                navigateToSuccess()
+            } else {
+                failWithMessage("Payment unsuccessful", null)
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to parse response", e)
+            failWithMessage("Invalid response format", null)
+        }
     }
 
+    private suspend fun sendPaymentApiRequest(
+        palmMatch: ClientPalmOutput,
+        palmType: Int,
+        amount: String
+    ): String? {
+        val url = ApiEndpointFactory.getUrl(requireContext(), ApiEndpoint.PAYMENT)
 
-    private fun generateTransactionId(): String {
-        return "TRX${UUID.randomUUID().toString().take(8).uppercase(Locale.US)}".also {
-            Log.d(TAG, "Generated transaction ID: $it")
+        val payload = JSONObject().apply {
+            put("amount", amount.replace(",", ""))
+            put("feature_id", palmMatch.featureId.toString())
+            put("palm_type", palmType)
+        }.toString()
+
+        Log.d(TAG, "Sending payload: $payload")
+
+        return when (val result = makeSecurePostRequest(requireContext(), url, payload)) {
+            is ApiResult.Success -> {
+                Log.d(TAG, "Response: ${result.json}")
+                result.json.optJSONObject("data")?.toString()
+            }
+            is ApiResult.HttpError -> {
+                failWithMessage("HTTP Error: ${result.code}", result.json)
+                null
+            }
+            is ApiResult.NetworkError -> {
+                failWithMessage("Network Error: ${result.message}", null)
+                null
+            }
         }
+    }
+
+    private fun updateLoadingState(resId: Int) {
+        binding.loadingText.setText(resId)
+    }
+
+    private fun failWithMessage(defaultMessage: String, errorResponse: JSONObject? = null) {
+        val (message, reason) = parseErrorMessage(errorResponse)?: Pair("Transaction Failed", "Error code: 999_888_1111")
+        Log.e(TAG, "Payment failed: $message \nError response: $errorResponse")
+        navigateToFailure(message, "Error code: $reason")
+    }
+
+    private fun parseErrorMessage(errorResponse: JSONObject?): Pair<String, String>? {
+        return try {
+            errorResponse?.let { response ->
+                Log.d(TAG, "parseErrorMessage: Raw error response: ${response.toString()}")
+
+                // FIRST check if details is an object
+                val detailsObject = response.optJSONObject("details")
+                if (detailsObject != null) {
+                    Log.d(TAG, "parseErrorMessage: Found details object")
+                    val message = detailsObject.optString("message", "Transaction Failed").takeIf { it.isNotEmpty() } ?: "Transaction Failed"
+                    val reason = detailsObject.optString("reason", "Unknown").takeIf { it.isNotEmpty() } ?: "Unknown"
+                    Log.d(TAG, "parseErrorMessage: Parsed message: '$message', reason: '$reason'")
+                    return Pair(message, reason)
+                }
+
+                // THEN check if details is a string (only if not an object)
+                val detailsString = response.optString("details", "")
+                if (detailsString.isNotEmpty() && detailsString != "null") {
+                    Log.d(TAG, "parseErrorMessage: Using string details: '$detailsString'")
+                    return Pair(detailsString, "Unknown")
+                }
+
+                // Final fallback to top-level message
+                val rootMessage = response.optString("message", "Transaction failed")
+                Log.d(TAG, "parseErrorMessage: Using root message: '$rootMessage'")
+                return Pair(rootMessage, "Unknown")
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "parseErrorMessage: Error parsing error message", e)
+            null
+        }
+    }
+
+    private fun showError(message: String) {
+        if (!isAdded || view == null) return
+        binding.loadingText.text = message
+    }
+
+    private fun navigateToSuccess() {
+        if (hasNavigated || !isAdded || view == null) return
+        hasNavigated = true
+        findNavController().navigate(
+            PaymentLoadingFragmentDirections.actionPaymentLoadingFragmentToPaymentSuccessFragment()
+        )
+    }
+
+    private fun navigateToFailure(message: String, reason: String) {
+        if (hasNavigated || !isAdded || view == null) return
+        hasNavigated = true
+        findNavController().navigate(
+            PaymentLoadingFragmentDirections.actionPaymentLoadingFragmentToPaymentFailureFragment(
+                message, reason
+            )
+        )
     }
 
     override fun onDestroyView() {
         paymentJob?.cancel()
-        loadingAnimation.cancelAnimation()
-        loadingAnimation.clearAnimation()
+        binding.loadingAnimation.cancelAnimation()
+        deviceController.release()
+        _binding = null
         super.onDestroyView()
-        Log.d(TAG, "View destroyed and resources cleaned up")
     }
 }

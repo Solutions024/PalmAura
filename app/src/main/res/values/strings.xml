@@ -58,6 +58,26 @@
     <string name="sync_success">Keys synced successfully!</string>
     <string name="sync_error_invalid">Invalid credentials. Please try again.</string>
 
+    <!--  Registration Scan Info  -->
+    <string name="ready_to_start_scan">Press Start to begin palm registration</string>
+    <string name="place_left_palm_on_scanner">Please place your LEFT palm on the scanner</string>
+    <string name="place_right_palm_on_scanner">Please place your RIGHT palm on the scanner</string>
+    <string name="registration_complete">Registration successful!</string>
 
+    <!--  Palm hint messages  -->
+    <!-- Palm Hint Messages -->
+    <string name="no_palm_detected">No palm detected</string>
+    <string name="big_pose">Too big pose</string>
+    <string name="face_palm_towards_camera">Please face your palm towards the camera</string>
+    <string name="open_straighten_palms">Please open and straighten your palms</string>
+    <string name="palm_slightly_closer">Please palm slightly closer</string>
+    <string name="palm_slightly_away">Please keep your palms slightly away</string>
+    <string name="palm_clear_no_abnormalities">Please ensure that your palms are clear and free from any abnormalities</string>
+    <string name="palm_center_screen">Please place your palm in the center of the screen</string>
+    <string name="keep_palm_still">Please keep your palm still</string>
+    <string name="manually_stopped">Manually stopped</string>
+    <string name="capture_timeout">Capture timeout</string>
+    <string name="initializing">Initializing</string>
+    <string name="unknown_hint">Unknown palm detection hint</string>
 
 </resources>

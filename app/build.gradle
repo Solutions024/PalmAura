@@ -5,6 +5,7 @@ plugins {
     alias(libs.plugins.dagger.hilt.android)
     id 'androidx.navigation.safeargs.kotlin'
     id("com.google.devtools.ksp")
+    id 'org.jetbrains.kotlin.plugin.serialization'
 }
 
 android {
@@ -19,6 +20,14 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    applicationVariants.all { variant ->
+        kotlin.sourceSets {
+            getByName(variant.name) {
+                kotlin.srcDir("build/generated/ksp/${variant.name}/kotlin")
+            }
+        }
     }
 
     buildTypes {
@@ -67,7 +76,7 @@ dependencies {
     // ===== Core Android Libraries =====
     implementation(libs.androidx.core.ktx)              // AndroidX Core KTX
     implementation(libs.androidx.activity.compose)      // Compose Activity integration
-    implementation(libs.androidx.lifecycle.runtime.ktx) // Lifecycle runtime utilities
+//    implementation(libs.androidx.lifecycle.runtime.ktx) // Lifecycle runtime utilities
 
     // ===== Jetpack Compose (UI Toolkit) =====
     implementation(platform(libs.androidx.compose.bom)) // Compose BOM (Bill of Materials)
@@ -98,6 +107,8 @@ dependencies {
     implementation(libs.androidx.navigation.fragment.ktx) // Navigation Fragment
     implementation(libs.androidx.navigation.ui.ktx)       // Navigation UI
 
+    implementation(libs.androidx.lifecycle.runtime.ktx.v290)
+
     // ===== Media Playback =====
     implementation(libs.androidx.media3.common.ktx)     // Media3 core library
 
@@ -122,7 +133,7 @@ dependencies {
     // ===== Third-party Libraries =====
     implementation(files("libs/palm-android-sdk-v1.3.14.jar")) // Local SDK
     implementation(libs.lottie)                         // Lottie animations
-    implementation(libs.zxing.android.embedded)         // ZXing barcode scanning
+    implementation(libs.zxing.android.embedded)         // Xing barcode scanning
 
     // ===== Testing =====
     testImplementation(libs.junit)                      // Unit testing

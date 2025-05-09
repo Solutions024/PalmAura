@@ -5,6 +5,8 @@ import android.os.Handler
 import android.util.Log
 import com.api.stream.*
 import com.api.stream.bean.CaptureFrame
+import com.api.stream.bean.ClientPalmOutput
+import com.api.stream.bean.ImageInstance
 import com.api.stream.enumclass.EnumRecognitionType
 import com.api.stream.enumclass.Hint
 import com.api.stream.manager.DtUsbDevice
@@ -162,6 +164,52 @@ class DeviceController(
         Log.i(TAG, "Stopping palm scan")
         stopStream()
         closeDevice()
+    }
+
+    fun findMatchingFeatureId(frame: CaptureFrame): ClientPalmOutput? {
+        Log.d(TAG, "Invoking findMatchingFeatureId() with frame: RGB[${frame.rgbCols}x${frame.rgbRows}], IR[${frame.irCols}x${frame.irRows}]")
+        Log.d(TAG, "RGB Feature: ${frame.rgbFeature}")
+        Log.d(TAG, "IR Feature: ${frame.irFeature}")
+        Log.d(TAG, "Device class: ${device::class.java.name}")
+
+        val deviceRef = device
+        val veinShine = (deviceRef as? AtomicReference<*>)?.get() as? IVeinshine
+
+        if (veinShine == null) {
+            Log.e(TAG, "Device is not an IVeinshine or not initialized properly")
+            return null
+        }
+
+        val rgbInstance = ImageInstance(frame.rgbCols, frame.rgbRows, frame.rgbData, ImageInstance.ImageFormat.IMG_3C8BIT)
+        val irInstance = ImageInstance(frame.irCols, frame.irRows, frame.irData, ImageInstance.ImageFormat.IMG_1C8BIT)
+
+        val result = veinShine.queryFeatureIdFromServer(rgbInstance, frame.rgbFeature, irInstance, frame.irFeature)
+
+        if (result != null) {
+            Log.i(TAG, "Matching feature ID found: ${result.featureId}")
+        } else {
+            Log.w(TAG, "No matching feature ID found")
+        }
+
+        return result
+    }
+
+    fun registerPalm(palm: Palm): ClientPalmOutput? {
+        val frameData = palm.frameData ?: return null
+        val rgbInstance = createImageInstance(
+            frameData.rgbCols, frameData.rgbRows, frameData.rgbData, ImageInstance.ImageFormat.IMG_3C8BIT
+        )
+        val irInstance = createImageInstance(
+            frameData.irCols, frameData.irRows, frameData.irData, ImageInstance.ImageFormat.IMG_1C8BIT
+        )
+        val deviceRef = device
+        val veinShine = (deviceRef as? AtomicReference<*>)?.get() as? IVeinshine
+        if (veinShine == null) {
+            Log.e(TAG, "Device is not an IVeinshine or not initialized properly")
+            return null
+        }
+
+        return veinShine.registerToServer(rgbInstance, palm.getRgbFeature(), irInstance, palm.getIrFeature())
     }
 
     /**
@@ -505,6 +553,13 @@ class DeviceController(
             mainHandler.post { forceReset() }
         }
     }
+
+    private fun createImageInstance(
+        cols: Int,
+        rows: Int,
+        data: ByteArray,
+        format: ImageInstance.ImageFormat
+    ) = ImageInstance(cols, rows, data, format)
 
     private val palmCallback = object : ICapturePalmCallback {
         override fun onCaptureFrame(captureFrame: CaptureFrame?) {

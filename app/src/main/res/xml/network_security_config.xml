@@ -4,6 +4,7 @@
         <domain includeSubdomains="true">192.168.222.236</domain>
         <domain includeSubdomains="true">192.168.149.138</domain>
         <domain includeSubdomains="true">192.168.68.100</domain>
+        <domain includeSubdomains="true">192.168.103.138</domain>
         <trust-anchors>
             <!-- Trust the system's default CA certificates -->
             <certificates src="system" />

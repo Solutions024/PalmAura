@@ -26,6 +26,7 @@ class PaymentSuccessFragment : Fragment() {
     private lateinit var amountValue: TextView
     private lateinit var transactionIdValue: TextView
     private lateinit var dateValue: TextView
+    private lateinit var walletNumber: TextView
 
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?,
@@ -40,7 +41,9 @@ class PaymentSuccessFragment : Fragment() {
         amountValue = view.findViewById(R.id.amount_value)
         transactionIdValue = view.findViewById(R.id.transaction_id_value)
         dateValue = view.findViewById(R.id.date_value)
+        walletNumber = view.findViewById(R.id.wallet_number_value)
         val doneButton: MaterialButton = view.findViewById(R.id.done_button)
+
 
         setupTransactionDetails()
 
@@ -52,9 +55,9 @@ class PaymentSuccessFragment : Fragment() {
     }
 
     private fun setupTransactionDetails() {
-
         amountValue.text = transactionDetailsRepository.getTransaction()?.getFormattedAmount()
         transactionIdValue.text = transactionDetailsRepository.getTransaction()?.transactionId
         dateValue.text = transactionDetailsRepository.getTransaction()?.getFormattedTimestamp()
+        walletNumber.text = transactionDetailsRepository.getTransaction()?.walletNumber
     }
 }

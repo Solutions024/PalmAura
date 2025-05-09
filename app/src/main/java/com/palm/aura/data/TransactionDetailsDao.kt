@@ -32,16 +32,15 @@ interface TransactionDetailsDao {
     @Query("""
     SELECT COUNT(*) FROM transaction_details 
     WHERE transactionType = 'PAYMENT' 
-    AND date(timestamp) = date('now')
-    """)
+    AND substr(timestamp, 1, 10) = date('now', 'localtime')
+""")
     suspend fun getTodaysPaymentCount(): Int
 
     @Query("""
     SELECT COUNT(*) FROM transaction_details 
     WHERE transactionType = 'REGISTRATION' 
-    AND date(timestamp) = date('now')
-    """)
+    AND substr(timestamp, 1, 10) = date('now', 'localtime')
+""")
     suspend fun getTodaysRegistrationCount(): Int
-
 }
 

@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/qr_fragment_container"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="?attr/colorSurface">
+
+    <LinearLayout
+        android:id="@+id/qr_container"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="24dp"
+        android:orientation="vertical"
+        android:gravity="center_horizontal"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintVertical_bias="0.4"
+        app:layout_constraintWidth_max="450dp">
+
+        <!-- Title -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Scan this QR Code"
+            android:textAppearance="@style/TextAppearance.App.Headline"
+            android:gravity="center"
+            android:textColor="?attr/colorOnBackground"
+            android:layout_marginBottom="20dp" />
+
+        <!-- QR Code Image -->
+        <ImageView
+            android:id="@+id/qr_code_image"
+            android:layout_width="240dp"
+            android:layout_height="240dp"
+            android:layout_marginBottom="32dp"
+            android:contentDescription="@string/qr_code"
+            android:scaleType="fitCenter"
+            android:background="@drawable/bg_qr_code"
+            android:padding="8dp" />
+
+        <!-- Help Message -->
+        <TextView
+            android:id="@+id/help_message"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Use another device to scan this code and complete registration."
+            android:textAppearance="@style/TextAppearance.Material3.BodyMedium"
+            android:gravity="center"
+            android:textColor="?attr/colorOnSurfaceVariant"
+            android:layout_marginBottom="32dp" />
+
+        <!-- Countdown Timer -->
+        <TextView
+            android:id="@+id/countdown_timer"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Expires in 30s"
+            android:textAppearance="@style/TextAppearance.App.Body"
+            android:gravity="center"
+            android:textColor="?attr/colorOnSurfaceVariant" />
+    </LinearLayout>
+
+</androidx.constraintlayout.widget.ConstraintLayout>

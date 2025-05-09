@@ -27,7 +27,6 @@ import com.palm.aura.utils.PalmServer
 import com.palm.aura.utils.ShimmerBorderCardView
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
-import java.math.BigDecimal
 import javax.inject.Inject
 
 @AndroidEntryPoint
@@ -103,7 +102,6 @@ class PaymentScanFragment : Fragment(), DeviceController.PalmCaptureListener {
     private fun handleScanButtonClick() {
         val currentTime = SystemClock.elapsedRealtime()
         if (currentTime - lastClickTime < debounceInterval) return
-
         lastClickTime = currentTime
         toggleScan()
     }
