@@ -1,10 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="SERVER_IP">192.168.68.100</string>
-    <string name="REST_PORT">88</string>
-    <string name="WS_PORT">87</string>
+<!--    <string name="SERVER_IP">192.168.68.100</string>-->
+<!--    <string name="REST_PORT">88</string>-->
+<!--    <string name="WS_PORT">87</string>-->
+<!--    <string name="REST_PROTOCOL">http</string>-->
+<!--    <string name="WS_PROTOCOL">ws</string>-->
+
+    <string name="SERVER_IP">103.87.215.114</string>
+    <string name="REST_PORT">8088</string>
+    <string name="WS_PORT">8087</string>
     <string name="REST_PROTOCOL">http</string>
     <string name="WS_PROTOCOL">ws</string>
+
 
 <!--    <string name="PALM_SERVER_COMPANY_ID">100000001</string>-->
 <!--    <string name="PALM_SERVER_SN">VS01L423V3000090</string>-->
