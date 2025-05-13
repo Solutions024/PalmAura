@@ -176,13 +176,17 @@ class RegistrationLoadingFragment : Fragment() {
         val leftResult = deviceController.registerPalm(leftPalm)
         val rightResult = deviceController.registerPalm(rightPalm)
 
-        return if (leftResult != null && rightResult != null) {
+        return if (leftResult != null && isRegistrationSuccessful(leftResult) && rightResult != null && isRegistrationSuccessful(rightResult)) {
             Log.d(TAG, "Successfully registered both palms")
             leftResult to rightResult
         } else {
             Log.e(TAG, "Failed to register one or both palms - Left: ${leftResult != null}, Right: ${rightResult != null}")
             null
         }
+    }
+
+    private fun isRegistrationSuccessful(output: ClientPalmOutput): Boolean {
+        return output != null && output.resultCode == 0 && output.featureId != 0
     }
 
     private fun retrieveVsFeatureID(): Pair<ClientPalmOutput, ClientPalmOutput>? {

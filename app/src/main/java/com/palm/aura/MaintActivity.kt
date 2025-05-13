@@ -3,6 +3,7 @@ package com.palm.aura
 import android.content.Context
 import android.os.Bundle
 import android.util.Log
+import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
 import com.api.stream.PalmSdk
 import com.palm.aura.utils.FileCopyUtils
@@ -18,7 +19,14 @@ class MainActivity : AppCompatActivity() {
         Log.d("MainActivity", "Creating View Main Activity View")
         copyModelAssets(this)
         initSdk()
+        onBackPressedDispatcher.addCallback(this,
+            object : OnBackPressedCallback(true) {
+                override fun handleOnBackPressed() {}
+            }
+        )
     }
+
+
 
     private fun initSdk() {
         PalmSdk.initialize()

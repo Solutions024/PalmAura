@@ -32,4 +32,8 @@
     <color name="outline_variant">#C5C5C7</color>
 
     <color name="success">#00BFA5</color> <!-- Professional success color -->
+
+    <color name="transaction_success">#66BB6A</color>
+    <color name="transaction_failed">#FF7043</color>
+
 </resources>

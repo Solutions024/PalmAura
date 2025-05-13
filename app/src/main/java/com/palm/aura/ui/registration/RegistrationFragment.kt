@@ -30,384 +30,209 @@ import javax.inject.Inject
 class RegistrationFragment : Fragment(), DeviceController.PalmCaptureListener {
 
     @Inject lateinit var userRepository: UserRepository
-    private lateinit var deviceController: DeviceController
-    private lateinit var mainHandler: Handler
-
     private var _binding: FragmentRegistrationBinding? = null
     private val binding get() = _binding!!
 
-    private enum class CaptureState {
-        IDLE,
-        CAPTURING_LEFT_PALM,
-        CAPTURING_RIGHT_PALM,
-        COMPLETE
-    }
+    private lateinit var deviceController: DeviceController
 
-    private var captureState = CaptureState.IDLE
-    private var capturedLeftPalm: Palm? = null
-    private var capturedRightPalm: Palm? = null
-    private var isScanning = false
-    private var isStarting = false
-    private var hasNavigatedToVerification = false
+    private var state = State()
+    private val mainHandler = Handler(Looper.getMainLooper())
 
-    private val debounceInterval: Long = 2000
-    private var lastClickTime: Long = 0
+    private data class State(
+        var isScanning: Boolean = false,
+        var isStarting: Boolean = false,
+        var hasNavigated: Boolean = false,
+        var captureState: CaptureState = CaptureState.IDLE,
+        var capturedLeftPalm: Palm? = null,
+        var capturedRightPalm: Palm? = null,
+        var lastClickTime: Long = 0L
+    )
+
+    private enum class CaptureState { IDLE, CAPTURING_LEFT_PALM, CAPTURING_RIGHT_PALM, COMPLETE }
 
     companion object {
         private const val TAG = "RegistrationFragment"
-        private const val CAPTURE_TIMEOUT = 30000L // 30 seconds timeout
+        private const val DEBOUNCE_MS = 2000L
+        private const val TIMEOUT_MS = 30000L
     }
 
-    override fun onCreateView(
-        inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?
-    ): View {
+    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         _binding = FragmentRegistrationBinding.inflate(inflater, container, false)
-        mainHandler = Handler(Looper.getMainLooper())
         return binding.root
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        super.onViewCreated(view, savedInstanceState)
         initDeviceController()
-        setupViews()
-    }
-
-    // region UI Setup
-    private fun setupViews() {
         setupScanButton()
-        updateScanInfoText(R.string.ready_to_start_scan)
-        binding.scanButton.isEnabled = true
-    }
-
-    private fun updateButtonText(textResId: Int) {
-        mainHandler.post {
-            binding.scanButton.setText(textResId)
-        }
-    }
-
-    private fun updateScanInfoText(textResId: Int) {
-        mainHandler.post {
-            binding.scanInfo.setText(textResId)
-        }
+        updateUI(R.string.ready_to_start_scan, R.string.start_scan_button_text)
     }
 
     private fun setupScanButton() {
         binding.scanButton.setOnClickListener {
-            handleScanButtonClick()
+            if (SystemClock.elapsedRealtime() - state.lastClickTime < DEBOUNCE_MS || state.isStarting) return@setOnClickListener
+            state.lastClickTime = SystemClock.elapsedRealtime()
+
+            state.isScanning = !state.isScanning
+            if (state.isScanning) startScan() else stopScan()
         }
-    }
-    // endregion
-
-    // region Scan Logic
-    private fun handleScanButtonClick() {
-        val currentTime = SystemClock.elapsedRealtime()
-        if (currentTime - lastClickTime < debounceInterval) return
-        lastClickTime = currentTime
-        toggleScan()
-    }
-
-    private fun toggleScan() {
-        if (isStarting) return
-
-        if (isScanning) {
-            stopScan()
-            resetCaptureState()
-            updateButtonText(R.string.start_scan_button_text)
-            updateScanInfoText(R.string.ready_to_start_scan)
-        } else {
-            startScan()
-            updateButtonText(R.string.stop_scan_button_text)
-            updateScanInfoText(R.string.place_left_palm_on_scanner)
-            captureState = CaptureState.CAPTURING_LEFT_PALM
-            startCaptureTimeout()
-        }
-        isScanning = !isScanning
-    }
-
-    private fun startCaptureTimeout() {
-        mainHandler.removeCallbacks(captureTimeoutRunnable)
-        mainHandler.postDelayed(captureTimeoutRunnable, CAPTURE_TIMEOUT)
-    }
-
-    private val captureTimeoutRunnable = Runnable {
-        if (captureState != CaptureState.COMPLETE) {
-            showErrorMessage("Capture timed out. Please try again.")
-            stopScan()
-            resetCaptureState()
-            updateButtonText(R.string.start_scan_button_text)
-            updateScanInfoText(R.string.ready_to_start_scan)
-        }
-    }
-
-    private fun resetCaptureState() {
-        captureState = CaptureState.IDLE
-        capturedLeftPalm = null
-        capturedRightPalm = null
-        mainHandler.removeCallbacks(captureTimeoutRunnable)
     }
 
     private fun startScan() {
-        Log.d(TAG, "Starting palm scan")
+        state.isStarting = true
         binding.scanButton.isEnabled = false
-        isStarting = true
+        updateUI(R.string.place_left_palm_on_scanner, R.string.starting_scan_button_text)
 
         deviceController.openDevice(object : DeviceController.DeviceOpenCallback {
             override fun onDeviceOpenSuccess() {
-                if (validateDeviceStatus()) {
-                    beginScanning()
-                }
-                isStarting = false
+                if (!validateDevice()) return resetScanState()
+                deviceController.startScan()
+                state.captureState = CaptureState.CAPTURING_LEFT_PALM
+                startTimeout()
+                binding.cardView.startShimmer()
+                updateUI(R.string.place_left_palm_on_scanner, R.string.stop_scan_button_text)
                 binding.scanButton.isEnabled = true
+                state.isStarting = false
             }
 
-            override fun onDeviceOpenFailed() {
-                Log.e(TAG, "Failed to open device.")
-                showErrorMessage("Device open failed!")
-                resetScanState()
-            }
-
-            override fun onDeviceOpenStarting() {
-                updateButtonText(R.string.starting_scan_button_text)
-            }
+            override fun onDeviceOpenFailed() = resetWithError("Device open failed!")
+            override fun onDeviceOpenStarting() = updateUI(buttonText = R.string.starting_scan_button_text)
         })
-    }
-
-    private fun beginScanning() {
-        deviceController.startScan()
-        binding.cardView.startShimmer()
-        Log.d(TAG, "Scanning started")
     }
 
     private fun stopScan() {
         deviceController.stopScan()
+        resetTimeout()
+        state = State()
         binding.cardView.stopShimmer()
-        Log.d(TAG, "Scan stopped")
+        updateUI(R.string.ready_to_start_scan, R.string.start_scan_button_text)
     }
 
-    private fun resetScanState() {
-        isStarting = false
-        isScanning = false
-        binding.scanButton.isEnabled = true
-        updateButtonText(R.string.start_scan_button_text)
-    }
-
-    private fun validateDeviceStatus(): Boolean {
+    private fun validateDevice(): Boolean {
         return when {
-            deviceController.getAlgorithmStatus() != DeviceController.AlgorithmStatus.ENABLED -> {
-                showErrorMessage("Algorithm initialization failed!")
-                false
-            }
-            !deviceController.isPalmClientCreated() -> {
-                showErrorMessage("Server connection failed!")
-                false
-            }
-            !deviceController.isDeviceDefined() -> {
-                showErrorMessage("No device detected!")
-                false
-            }
+            deviceController.getAlgorithmStatus() != DeviceController.AlgorithmStatus.ENABLED ->
+                errorAndReturnFalse("Algorithm failed to initialize.")
+            !deviceController.isPalmClientCreated() -> errorAndReturnFalse("Palm server not connected.")
+            !deviceController.isDeviceDefined() -> errorAndReturnFalse("No scanner detected.")
             else -> true
         }
     }
-    // endregion
 
-    // region Device Controller
+    private fun errorAndReturnFalse(msg: String): Boolean {
+        showError(msg)
+        return false
+    }
+
+    private fun startTimeout() {
+        mainHandler.postDelayed(::onTimeout, TIMEOUT_MS)
+    }
+
+    private fun resetTimeout() {
+        mainHandler.removeCallbacksAndMessages(null)
+    }
+
+    private fun onTimeout() {
+        showError("Capture timed out. Please try again.")
+        stopScan()
+    }
+
+    override fun onPalmCaptured(frame: CaptureFrame) {
+        when (state.captureState) {
+            CaptureState.CAPTURING_LEFT_PALM -> {
+                if (frame.palmType != Palm.LEFT_PALM) return updateUI(R.string.place_left_palm_on_scanner)
+                state.capturedLeftPalm = Palm.fromCaptureFrame(frame)
+                state.captureState = CaptureState.CAPTURING_RIGHT_PALM
+                updateUI(R.string.place_right_palm_on_scanner)
+                startTimeout()
+            }
+
+            CaptureState.CAPTURING_RIGHT_PALM -> {
+                if (frame.palmType != Palm.RIGHT_PALM) return updateUI(R.string.place_right_palm_on_scanner)
+                state.capturedRightPalm = Palm.fromCaptureFrame(frame)
+                lifecycleScope.launch { completeRegistration() }
+            }
+
+            else -> Log.w(TAG, "Unexpected capture state: ${state.captureState}")
+        }
+    }
+
+    private suspend fun completeRegistration() {
+        try {
+            val user = User.create("user", state.capturedLeftPalm!!, state.capturedRightPalm!!)
+            userRepository.setUser(user)
+            updateUI(R.string.registration_complete, R.string.start_scan_button_text)
+            stopScan()
+            releaseResources()
+            navigateNext()
+        } catch (e: Exception) {
+            Log.e(TAG, "Registration failed", e)
+            showError("Registration failed. Try again.")
+            state.captureState = CaptureState.IDLE
+        }
+    }
+
+    private fun navigateNext() {
+        if (state.hasNavigated) return
+        state.hasNavigated = true
+        findNavController().navigate(RegistrationFragmentDirections.actionRegistrationToLoading())
+    }
+
+    private fun resetScanState() {
+        stopScan()
+        binding.scanButton.isEnabled = true
+    }
+
+    private fun resetWithError(message: String) {
+        showError(message)
+        resetScanState()
+    }
+
+    private fun updateUI(infoText: Int? = null, buttonText: Int? = null) {
+        infoText?.let { binding.scanInfo.setText(it) }
+        buttonText?.let { binding.scanButton.setText(it) }
+    }
+
+    private fun showError(msg: String) {
+        binding.scanInfo.text = msg
+    }
+
     private fun initDeviceController() {
-        Log.d(TAG, "Initializing device controller")
+        val modelPath = "${requireContext().filesDir}/models/"
         val palmServer = PalmServerFactory.fromResources(this)
-        deviceController = createDeviceController(palmServer).apply {
+
+        deviceController = DeviceController(mainHandler, palmServer, modelPath, requireContext()).apply {
             setActiveStreamType(StreamType.IR)
             setPalmCaptureListener(this@RegistrationFragment)
         }
     }
 
-    private fun createDeviceController(palmServer: PalmServer): DeviceController {
-        val modelPath = requireContext().filesDir.toString() + "/models/"
-        return DeviceController(
-            mainHandler,
-            palmServer,
-            modelPath,
-            requireContext()
-        )
-    }
-
     private fun releaseResources() {
-        // Use a safeguard to prevent multiple release calls
         try {
-            if (this::deviceController.isInitialized) {
-                Log.d(TAG, "Releasing device resources")
+            if (::deviceController.isInitialized) {
                 deviceController.stopScan()
                 deviceController.release()
-                Log.d(TAG, "Device resources released")
             }
         } catch (e: Exception) {
-            Log.e(TAG, "Error releasing resources", e)
-        }
-    }
-    // endregion
-
-    // region Palm Capture Callbacks
-    override fun onPalmCaptured(captureFrame: CaptureFrame) {
-        Log.d(TAG, "Palm captured. Type: ${captureFrame.palmType}, Timestamp: ${System.currentTimeMillis()}")
-
-        when (captureState) {
-            CaptureState.CAPTURING_LEFT_PALM -> handleLeftPalmCapture(captureFrame)
-            CaptureState.CAPTURING_RIGHT_PALM -> handleRightPalmCapture(captureFrame)
-            CaptureState.COMPLETE -> {
-                Log.d(TAG, "Both palms already captured. Ignoring additional captures.")
-                return
-            }
-            else -> {
-                Log.w(TAG, "Received palm capture in unexpected state: $captureState")
-                return
-            }
+            Log.e(TAG, "Error releasing device", e)
         }
     }
 
-    private fun handleLeftPalmCapture(captureFrame: CaptureFrame) {
-        if (captureFrame.palmType != Palm.LEFT_PALM) {
-            Log.d(TAG, "Waiting for left palm. Ignoring right palm capture.")
-            updateScanInfoText(R.string.place_left_palm_on_scanner)
-            return
-        }
-
-        capturedLeftPalm = Palm.fromCaptureFrame(captureFrame)
-        Log.d(TAG, "Successfully captured LEFT palm: ${capturedLeftPalm?.summaryString()}")
-
-        // Transition to right palm capture
-        captureState = CaptureState.CAPTURING_RIGHT_PALM
-        updateScanInfoText(R.string.place_right_palm_on_scanner)
-        startCaptureTimeout() // Reset timeout for right palm
-    }
-
-    private fun handleRightPalmCapture(captureFrame: CaptureFrame) {
-        if (captureFrame.palmType != Palm.RIGHT_PALM) {
-            Log.d(TAG, "Waiting for right palm. Ignoring left palm capture.")
-            updateScanInfoText(R.string.place_right_palm_on_scanner)
-            return
-        }
-
-        capturedRightPalm = Palm.fromCaptureFrame(captureFrame)
-        Log.d(TAG, "Successfully captured RIGHT palm: ${capturedRightPalm?.summaryString()}")
-
-        // Both palms captured
-        captureState = CaptureState.COMPLETE
-        processCompleteRegistration()
-    }
-
-    private fun processCompleteRegistration() {
-        try {
-            val user = User.create(
-                username = "user",
-                leftPalm = capturedLeftPalm!!,
-                rightPalm = capturedRightPalm!!
-            )
-            userRepository.setUser(user)
-            Log.i(TAG, "User successfully created and stored: $user")
-
-            // Update UI
-            updateScanInfoText(R.string.registration_complete)
-            isScanning = false
-            updateButtonText(R.string.start_scan_button_text)
-            mainHandler.removeCallbacks(captureTimeoutRunnable)
-
-            // Use lifecycle-scoped coroutine for clean resource handling
-            lifecycleScope.launch {
-                stopScan()
-                releaseResources()
-                navigateToVerification()
-            }
-        } catch (e: Exception) {
-            Log.e(TAG, "User creation failed", e)
-            showErrorMessage("Registration failed. Please try again.")
-            resetCaptureState()
-            updateScanInfoText(R.string.ready_to_start_scan)
-        }
-    }
-    // endregion
-
-    // region Navigation
-    private fun navigateToVerification() {
-        if (hasNavigatedToVerification) return
-        hasNavigatedToVerification = true
-
-        mainHandler.post {
-            findNavController().navigate(
-                RegistrationFragmentDirections.actionRegistrationToLoading()
-            )
-            Log.d(TAG, "navigate to registration loading fragment")
-        }
-    }
-    // endregion
-
-    // region Palm Hint Handling
     override fun onPalmHint(hint: Hint) {
-        Log.d(TAG, "Palm hint: $hint")
-        handlePalmHint(hint)
+        // Optionally handle hints
     }
 
-    private fun handlePalmHint(hint: Hint) {
-//        val (messageResId, shouldContinue) = when (hint) {
-//            Hint.BIG_POSE -> Pair(R.string.big_pose, false)
-//            Hint.QUALITY_ERROR -> Pair(R.string.face_palm_towards_camera, false)
-//            Hint.REGISTER_QUALITY_ERROR -> Pair(R.string.open_straighten_palms, false)
-//            Hint.LIVENESS_ERROR -> Pair(R.string.face_palm_towards_camera, false)
-//            Hint.IR_DARKNESS -> Pair(R.string.palm_slightly_closer, true)
-//            Hint.IR_OVER_EXPOSE -> Pair(R.string.palm_slightly_away, true)
-//            Hint.RGB_DARKNESS -> Pair(R.string.palm_slightly_closer, true)
-//            Hint.RGB_OVER_EXPOSE -> Pair(R.string.palm_slightly_away, true)
-//            Hint.REGISTER_IR_DARKNESS -> Pair(R.string.palm_slightly_closer, true)
-//            Hint.REGISTER_IR_OVER_EXPOSE -> Pair(R.string.palm_slightly_away, true)
-//            Hint.REGISTER_RGB_DARKNESS -> Pair(R.string.palm_slightly_closer, true)
-//            Hint.REGISTER_RGB_OVER_EXPOSE -> Pair(R.string.palm_slightly_away, true)
-//            Hint.LIVENESS_COLOR_GRAY_ERROR -> Pair(R.string.face_palm_towards_camera, false)
-//            Hint.RELIABILITY_IR_ERROR -> Pair(R.string.palm_clear_no_abnormalities, false)
-//            Hint.RELIABILITY_RGB_ERROR -> Pair(R.string.palm_clear_no_abnormalities, false)
-//            Hint.REGISTER_RELIABILITY_IR_ERROR -> Pair(R.string.palm_clear_no_abnormalities, false)
-//            Hint.REGISTER_RELIABILITY_RGB_ERROR -> Pair(R.string.palm_clear_no_abnormalities, false)
-//            Hint.UNEXPECTED_CENTER_BOX_POS -> Pair(R.string.palm_center_screen, false)
-//            Hint.PALM_IS_MOVING -> Pair(R.string.keep_palm_still, false)
-//            else -> Pair(R.string.unknown_hint, true)
-//        }
-//
-//        showErrorMessage(getString(messageResId))
-    }
-    // endregion
-
-    // region Helpers
-    private fun showErrorMessage(message: String) {
-        mainHandler.post {
-            binding.scanInfo.text = message
-        }
-    }
-
-    // Helper extension for logging
-    private fun Palm.summaryString(): String {
-        return "Palm(type=$palmType, id=${hashCode()}, features=...)"
-    }
-    // endregion
-
-    // region Lifecycle Methods
     override fun onPause() {
+        if (state.isScanning) stopScan()
         super.onPause()
-        // Stop scanning if fragment is paused
-        if (isScanning) {
-            stopScan()
-            isScanning = false
-            updateButtonText(R.string.start_scan_button_text)
-        }
     }
 
     override fun onDestroyView() {
-        super.onDestroyView()
-        // Clear callbacks
-        mainHandler.removeCallbacksAndMessages(null)
+        resetTimeout()
         _binding = null
+        super.onDestroyView()
     }
 
     override fun onDestroy() {
-        // Ensure resources are properly released
         releaseResources()
         super.onDestroy()
     }
-    // endregion
 }

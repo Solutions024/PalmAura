@@ -60,8 +60,8 @@
 
     <!--  Registration Scan Info  -->
     <string name="ready_to_start_scan">Press Start to begin palm registration</string>
-    <string name="place_left_palm_on_scanner">Please place your LEFT palm on the scanner</string>
-    <string name="place_right_palm_on_scanner">Please place your RIGHT palm on the scanner</string>
+    <string name="place_left_palm_on_scanner">Please place your <b><font color='#E94235'>LEFT</font></b> palm on the scanner</string>
+    <string name="place_right_palm_on_scanner">Please place your <b><font color='#E94235'>RIGHT</font></b> palm on the scanner</string>
     <string name="registration_complete">Registration successful!</string>
 
     <!--  Palm hint messages  -->

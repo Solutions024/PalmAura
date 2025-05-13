@@ -103,6 +103,7 @@
             android:layout_width="match_parent"
             android:layout_height="56dp"
             android:layout_marginTop="32dp"
+            android:elevation="0dp"
             android:text="@string/sync_keys"
             app:icon="@drawable/ic_key_sync"
             app:iconGravity="end"

@@ -37,7 +37,7 @@
             android:text="@string/payment_scan_pymt_amount"
             android:textAppearance="@style/TextAppearance.App.Body"
             android:textColor="?attr/colorOnSurfaceVariant"
-            android:layout_marginBottom="32dp" />
+            android:layout_marginBottom="10dp" />
 
         <com.palm.aura.utils.ShimmerBorderCardView
             android:id="@+id/cardView"
@@ -56,13 +56,16 @@
                 android:gravity="center"
                 tools:ignore="UseCompoundDrawables">
 
-                <ImageView
-                    android:layout_width="120dp"
-                    android:layout_height="120dp"
-                    android:src="@drawable/ic_palm_scan"
+                <com.airbnb.lottie.LottieAnimationView
+                    android:id="@+id/palm_scan"
+                    android:layout_width="200dp"
+                    android:layout_height="200dp"
                     android:layout_marginBottom="24dp"
-                    app:tint="?attr/colorPrimary"
+                    app:lottie_rawRes="@raw/hand_scan"
+                    app:lottie_autoPlay="false"
+                    app:lottie_renderMode="hardware"
                     android:contentDescription="@string/palm_scan_illustration" />
+
 
                 <TextView
                     android:id="@+id/scan_info"
@@ -83,6 +86,7 @@
             android:layout_height="64dp"
             android:text="@string/start_scan_button_text"
             android:textAppearance="@style/TextAppearance.App.Body"
+            android:elevation="0dp"
             app:cornerRadius="16dp"
             app:icon="@drawable/ic_fingerprint"
             app:iconGravity="textStart"

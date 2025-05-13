@@ -70,7 +70,7 @@
                     android:layout_height="wrap_content"
                     android:gravity="center"
                     android:text="@string/place_your_palm_on_the_scanner"
-                    android:textAppearance="@style/TextAppearance.App.BodySmall"
+                    android:textAppearance="@style/TextAppearance.App.Body"
                     android:textColor="?attr/colorOnSurface" />
             </LinearLayout>
         </com.palm.aura.utils.ShimmerBorderCardView>
@@ -84,6 +84,7 @@
             android:text="@string/start_scan_button_text"
             android:textAppearance="@style/TextAppearance.App.Body"
             app:cornerRadius="16dp"
+            android:elevation="0dp"
             app:icon="@drawable/ic_fingerprint"
             app:iconGravity="textStart"
             app:iconSize="24dp"

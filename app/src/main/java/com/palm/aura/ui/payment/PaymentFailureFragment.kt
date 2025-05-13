@@ -36,15 +36,9 @@ class PaymentFailureFragment : Fragment(R.layout.fragment_payment_failure) {
     }
 
     private fun setupClickListeners() {
-        binding.retryButton.setOnClickListener {
-            findNavController().navigate(
-                PaymentFailureFragmentDirections.actionPaymentFailureFragmentToPaymentFragment()
-            )
-        }
-
         binding.homeButton.setOnClickListener {
             findNavController().navigate(
-                PaymentFailureFragmentDirections.actionPaymentFailureFragmentToHomeFragment2()
+                PaymentFailureFragmentDirections.actionPaymentFailureFragmentToHomeFragment()
             )
         }
     }

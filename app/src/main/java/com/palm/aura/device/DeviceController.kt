@@ -195,22 +195,50 @@ class DeviceController(
     }
 
     fun registerPalm(palm: Palm): ClientPalmOutput? {
-        val frameData = palm.frameData ?: return null
+        Log.d(TAG, "registerPalm() called with palm: $palm")
+
+        val frameData = palm.frameData
+        if (frameData == null) {
+            Log.w(TAG, "registerPalm() - frameData is null")
+            return null
+        }
+
+        Log.d(TAG, "Creating RGB image instance")
         val rgbInstance = createImageInstance(
-            frameData.rgbCols, frameData.rgbRows, frameData.rgbData, ImageInstance.ImageFormat.IMG_3C8BIT
+            frameData.rgbCols,
+            frameData.rgbRows,
+            frameData.rgbData,
+            ImageInstance.ImageFormat.IMG_3C8BIT
         )
+
+        Log.d(TAG, "Creating IR image instance")
         val irInstance = createImageInstance(
-            frameData.irCols, frameData.irRows, frameData.irData, ImageInstance.ImageFormat.IMG_1C8BIT
+            frameData.irCols,
+            frameData.irRows,
+            frameData.irData,
+            ImageInstance.ImageFormat.IMG_1C8BIT
         )
+
         val deviceRef = device
         val veinShine = (deviceRef as? AtomicReference<*>)?.get() as? IVeinshine
+
         if (veinShine == null) {
             Log.e(TAG, "Device is not an IVeinshine or not initialized properly")
             return null
         }
 
-        return veinShine.registerToServer(rgbInstance, palm.getRgbFeature(), irInstance, palm.getIrFeature())
+        Log.d(TAG, "Calling veinShine.registerToServer()")
+        val result = veinShine.registerToServer(
+            rgbInstance,
+            palm.getRgbFeature(),
+            irInstance,
+            palm.getIrFeature()
+        )
+
+        Log.d(TAG, "registerPalm() - registration result: $result")
+        return result
     }
+
 
     /**
      * Performs a forceful reset of all device state and resources.
