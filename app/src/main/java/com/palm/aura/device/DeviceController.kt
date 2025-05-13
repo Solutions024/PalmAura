@@ -100,6 +100,10 @@ class DeviceController(
         }
     }
 
+    fun isDeviceOpen(): Boolean {
+        return isDeviceOpen.get()
+    }
+
     fun getDeviceId(): String? {
         return (device.get() as? IVeinshine)?.deviceInfo?.serial_num
     }

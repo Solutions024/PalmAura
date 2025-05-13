@@ -1,16 +1,18 @@
-<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.constraintlayout.widget.ConstraintLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="?attr/colorSurface">
+    android:background="?attr/colorSurface"
+    tools:context=".ui.payment.PaymentScanFragment">
 
     <LinearLayout
         android:layout_width="0dp"
         android:layout_height="wrap_content"
+        android:layout_marginHorizontal="24dp"
         android:orientation="vertical"
         android:gravity="center_horizontal"
-        android:layout_marginHorizontal="24dp"
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintStart_toStartOf="parent"
@@ -22,22 +24,22 @@
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:gravity="center"
             android:text="@string/registration"
+            android:gravity="center"
+            android:layout_marginBottom="8dp"
             android:textAppearance="@style/TextAppearance.App.Headline"
-            android:textColor="?attr/colorOnBackground"
-            android:layout_marginBottom="8dp" />
+            android:textColor="?attr/colorOnBackground" />
 
-        <!-- Instructions -->
+        <!-- Instruction Text -->
         <TextView
             android:id="@+id/instructions_text"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:gravity="center"
             android:text="@string/scan_your_palm_to_create_your_payment_profile"
+            android:gravity="center"
+            android:layout_marginBottom="32dp"
             android:textAppearance="@style/TextAppearance.App.Body"
-            android:textColor="?attr/colorOnSurfaceVariant"
-            android:layout_marginBottom="32dp" />
+            android:textColor="?attr/colorOnSurfaceVariant" />
 
         <com.palm.aura.utils.ShimmerBorderCardView
             android:id="@+id/cardView"
@@ -56,40 +58,60 @@
                 android:gravity="center"
                 tools:ignore="UseCompoundDrawables">
 
-                <ImageView
-                    android:layout_width="120dp"
-                    android:layout_height="120dp"
-                    android:src="@drawable/ic_palm_scan"
+                <FrameLayout
+                    android:layout_width="200dp"
+                    android:layout_height="200dp"
                     android:layout_marginBottom="24dp"
-                    app:tint="?attr/colorPrimary"
-                    android:contentDescription="@string/palm_scan_illustration" />
+                    android:layout_gravity="center">
+
+                    <!-- Static Palm Image -->
+                    <ImageView
+                        android:id="@+id/palm_image"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:src="@drawable/ic_palm_scan"
+                        android:contentDescription="@string/palm_scan_illustration"
+                        app:tint="?attr/colorPrimary" />
+
+                    <!-- Lottie Animation (initially hidden) -->
+                    <com.airbnb.lottie.LottieAnimationView
+                        android:id="@+id/palm_scan_animation"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:visibility="gone"
+                        app:lottie_rawRes="@raw/hand_scan"
+                        app:lottie_autoPlay="false"
+                        app:lottie_renderMode="hardware"
+                        android:contentDescription="@string/palm_scan_animation_desc" />
+                </FrameLayout>
 
                 <TextView
                     android:id="@+id/scan_info"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:gravity="center"
-                    android:text="@string/place_your_palm_on_the_scanner"
+                    android:text="@string/scan_info__place_palm"
                     android:textAppearance="@style/TextAppearance.App.Body"
                     android:textColor="?attr/colorOnSurface" />
             </LinearLayout>
         </com.palm.aura.utils.ShimmerBorderCardView>
 
+
+
         <!-- Scan Button -->
         <com.google.android.material.button.MaterialButton
             android:id="@+id/scan_button"
-            style="@style/Widget.App.Button.Primary"
             android:layout_width="match_parent"
             android:layout_height="64dp"
             android:text="@string/start_scan_button_text"
-            android:textAppearance="@style/TextAppearance.App.Body"
+            android:contentDescription="@string/start_scan_button_text"
+            style="@style/Widget.App.Button.Primary"
             app:cornerRadius="16dp"
             android:elevation="0dp"
             app:icon="@drawable/ic_fingerprint"
             app:iconGravity="textStart"
             app:iconSize="24dp"
-            app:iconTint="?attr/colorOnPrimary"
-            android:contentDescription="@string/start_scan_button_text" />
+            app:iconTint="?attr/colorOnPrimary" />
 
     </LinearLayout>
 </androidx.constraintlayout.widget.ConstraintLayout>

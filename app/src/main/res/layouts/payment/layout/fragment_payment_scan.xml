@@ -56,15 +56,32 @@
                 android:gravity="center"
                 tools:ignore="UseCompoundDrawables">
 
-                <com.airbnb.lottie.LottieAnimationView
-                    android:id="@+id/palm_scan"
+                <FrameLayout
                     android:layout_width="200dp"
                     android:layout_height="200dp"
                     android:layout_marginBottom="24dp"
-                    app:lottie_rawRes="@raw/hand_scan"
-                    app:lottie_autoPlay="false"
-                    app:lottie_renderMode="hardware"
-                    android:contentDescription="@string/palm_scan_illustration" />
+                    android:layout_gravity="center">
+
+                    <!-- Static Palm Image -->
+                    <ImageView
+                        android:id="@+id/palm_image"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:src="@drawable/ic_palm_scan"
+                        android:contentDescription="@string/palm_scan_illustration"
+                        app:tint="?attr/colorPrimary"/>
+
+                    <!-- Lottie Animation (initially hidden) -->
+                    <com.airbnb.lottie.LottieAnimationView
+                        android:id="@+id/palm_scan_animation"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:visibility="gone"
+                        app:lottie_rawRes="@raw/hand_scan"
+                        app:lottie_autoPlay="false"
+                        app:lottie_renderMode="hardware"
+                        android:contentDescription="@string/palm_scan_illustration" />
+                </FrameLayout>
 
 
                 <TextView

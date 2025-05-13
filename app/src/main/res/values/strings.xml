@@ -3,7 +3,7 @@
     <string name="registration">Registration</string>
     <string name="scan_your_palm_to_create_your_payment_profile">Scan your palm to create your payment profile</string>
     <string name="palm_scan_illustration">Palm scan illustration</string>
-    <string name="start_scan_button_text">Start Scanning</string>
+    <string name="start_scan_button_text">Start Scan</string>
     <string name="stop_scan_button_text">Stop Scanning</string>
     <string name="amount">Amount</string>
     <string name="enter_amount">Enter amount</string>
@@ -11,6 +11,7 @@
     <string name="home_reg_btn_txt">Register</string>
     <string name="admin_button_description">Admin Actions</string>
     <string name="welcome">Welcome</string>
+
 
     <string name="error_minimum_amount">Minimum transaction amount is %s Taka!</string>
     <string name="error_invalid_amount">Please enter a valid amount.</string>
@@ -45,7 +46,6 @@
     <string name="starting_scan_button_text">Starting…</string>
 
     <string name="place_your_palm_on_the_scanner">Place your palm on the scanner</string>
-    <string name="scan_info__start_the_scanner">Please start the scanner first!</string>
 
     <!--Key sync related strings-->
     <string name="key_sync">Key Sync</string>
@@ -59,7 +59,23 @@
     <string name="sync_error_invalid">Invalid credentials. Please try again.</string>
 
     <!--  Registration Scan Info  -->
-    <string name="ready_to_start_scan">Press Start to begin palm registration</string>
+    <string name="palm_scan_animation_desc">Palm scan success animation</string>
+
+
+    <!-- Initial prompt -->
+    <string name="scan_info__start_the_scanner">Tap “Start Scan” to begin palm scanning.</string>
+    <!-- Instructions during scanning -->
+    <string name="scan_info__place_left">Place your LEFT palm on the scanner</string>
+    <string name="scan_info__place_right">Place your RIGHT palm on the scanner</string>
+
+    <!-- Success confirmations -->
+    <string name="left_palm_success">Left palm scanned successfully</string>
+    <string name="right_palm_success">Right palm scanned successfully</string>
+
+    <!-- Error & timeout messages -->
+    <string name="error_capture_timeout">Capture timed out. Please position your palm and try again.</string>
+    <string name="error_registration_failed">Registration failed. Please try again.</string>
+
     <string name="place_left_palm_on_scanner">Please place your <b><font color='#E94235'>LEFT</font></b> palm on the scanner</string>
     <string name="place_right_palm_on_scanner">Please place your <b><font color='#E94235'>RIGHT</font></b> palm on the scanner</string>
     <string name="registration_complete">Registration successful!</string>
@@ -79,5 +95,18 @@
     <string name="capture_timeout">Capture timeout</string>
     <string name="initializing">Initializing</string>
     <string name="unknown_hint">Unknown palm detection hint</string>
+
+    <string name="error_algorithm_init_failed">Palm recognition engine initialization failed!</string>
+    <string name="error_server_connection">Failed to connect to server. Please try again.</string>
+    <string name="error_no_device_detected">No scanning device found. Check the connection.</string>
+    <string name="error_device_open_failed">Unable to start device. Please retry.</string>
+
+
+    <string name="scan_info__initializing">Starting scanner, please wait…</string>
+    <string name="scan_info__place_palm">Place your palm over the scanner.</string>
+
+
+
+
 
 </resources>

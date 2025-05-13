@@ -1,22 +1,20 @@
 package com.palm.aura.ui.payment
 
-import android.os.Bundle
-import android.os.Handler
-import android.os.Looper
-import android.os.SystemClock
+import android.animation.Animator
+import android.annotation.SuppressLint
+import android.os.*
 import android.util.Log
-import android.view.LayoutInflater
-import android.view.View
-import android.view.ViewGroup
-import android.widget.TextView
+import android.view.*
 import android.widget.Toast
+import androidx.core.view.isGone
+import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
+import com.airbnb.lottie.LottieAnimationView
 import com.api.stream.StreamType
 import com.api.stream.bean.CaptureFrame
 import com.api.stream.enumclass.Hint
-import com.google.android.material.button.MaterialButton
 import com.palm.aura.R
 import com.palm.aura.data.Palm
 import com.palm.aura.databinding.FragmentPaymentScanBinding
@@ -24,8 +22,6 @@ import com.palm.aura.device.DeviceController
 import com.palm.aura.factory.PalmServerFactory
 import com.palm.aura.repository.PalmRepository
 import com.palm.aura.repository.TransactionDetailsRepository
-import com.palm.aura.utils.PalmServer
-import com.palm.aura.utils.ShimmerBorderCardView
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -36,62 +32,79 @@ class PaymentScanFragment : Fragment(), DeviceController.PalmCaptureListener {
     private var _binding: FragmentPaymentScanBinding? = null
     private val binding get() = _binding!!
 
-    @Inject lateinit var transactionDetailsRepository: TransactionDetailsRepository
     @Inject lateinit var palmRepository: PalmRepository
+    @Inject lateinit var transactionDetailsRepository: TransactionDetailsRepository
 
     private lateinit var deviceController: DeviceController
-    private var capturedPalm: Palm? = null
 
-    private var hasNavigatedToLoading = false
+    private var capturedPalm: Palm? = null
     private var isScanning = false
     private var isStarting = false
+    private var hasNavigated = false
     private var lastClickTime = 0L
-    private val debounceInterval = 2000L
 
-    override fun onCreateView(
-        inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?
-    ): View {
+    companion object {
+        private const val TAG = "PaymentScanFragment"
+        private const val DEBOUNCE_INTERVAL = 2000L
+    }
+
+    private val palmAnimation: LottieAnimationView by lazy {
+        binding.palmScanAnimation.apply { progress = 0f }
+    }
+
+    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         _binding = FragmentPaymentScanBinding.inflate(inflater, container, false)
         return binding.root
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         setupUI()
-        initDeviceController()
+        initializeDevice()
     }
 
     override fun onDestroyView() {
         super.onDestroyView()
+        releaseDevice()
         _binding = null
-        releaseResources()
     }
 
     private fun setupUI() = with(binding) {
-        scanButton.setOnClickListener { handleScanClick() }
-        val amount = transactionDetailsRepository.getTransaction()?.getFormattedAmount()
-        instructionsText.text = getString(R.string.payment_amount_instructions, amount)
+        scanButton.setOnClickListener { onScanButtonClick() }
+
+        transactionDetailsRepository.getTransaction()
+            ?.getFormattedAmount()
+            ?.let { amount ->
+                instructionsText.text = getString(R.string.payment_amount_instructions, amount)
+            }
+
+        palmImage.isVisible = true
+        palmScanAnimation.isGone = true
+        scanInfo.setText(R.string.scan_info__start_the_scanner)
+        scanButton.setText(R.string.start_scan_button_text)
     }
 
-    private fun handleScanClick() {
+    private fun onScanButtonClick() {
         val now = SystemClock.elapsedRealtime()
-        if (now - lastClickTime < debounceInterval || isStarting) return
+        if (now - lastClickTime < DEBOUNCE_INTERVAL || isStarting) return
+
         lastClickTime = now
 
-        if (isScanning) stopScanning() else startScanning()
+        if (isScanning) stopScanning()
+        else startScanning()
     }
 
-    private fun startScanning() = with(binding) {
+    private fun startScanning() {
         isStarting = true
-        scanButton.isEnabled = false
         updateScanUI(starting = true)
+        binding.scanButton.isEnabled = false
 
         deviceController.openDevice(object : DeviceController.DeviceOpenCallback {
             override fun onDeviceOpenStarting() {
-                scanButton.setText(R.string.starting_scan_button_text)
+                updateScanUI(starting = true)
             }
 
             override fun onDeviceOpenSuccess() {
-                if (validateDeviceStatus()) {
+                if (validateDeviceReady()) {
                     deviceController.startScan()
                     binding.cardView.startShimmer()
                     updateScanUI(scanning = true)
@@ -101,16 +114,16 @@ class PaymentScanFragment : Fragment(), DeviceController.PalmCaptureListener {
             }
 
             override fun onDeviceOpenFailed() {
-                showToast("Device open failed!")
+                showToast(R.string.error_device_open_failed)
                 resetStartState()
             }
         })
     }
 
-    private fun stopScanning() = with(binding) {
+    private fun stopScanning() {
         deviceController.stopScan()
         binding.cardView.stopShimmer()
-        updateScanUI(scanning = false)
+        updateScanUI()
         isScanning = false
     }
 
@@ -119,7 +132,7 @@ class PaymentScanFragment : Fragment(), DeviceController.PalmCaptureListener {
         binding.scanButton.isEnabled = true
     }
 
-    private fun updateScanUI(scanning: Boolean = false, starting: Boolean = false) = with(binding) {
+    private fun updateScanUI(starting: Boolean = false, scanning: Boolean = false) = with(binding) {
         scanButton.setText(
             when {
                 starting -> R.string.starting_scan_button_text
@@ -127,32 +140,41 @@ class PaymentScanFragment : Fragment(), DeviceController.PalmCaptureListener {
                 else -> R.string.start_scan_button_text
             }
         )
+
         scanInfo.setText(
-            if (scanning) R.string.place_your_palm_on_the_scanner else R.string.ready_to_start_scan
+            when {
+                starting -> R.string.scan_info__initializing
+                scanning -> R.string.scan_info__place_palm
+                else -> R.string.scan_info__start_the_scanner
+            }
         )
     }
 
-    private fun validateDeviceStatus(): Boolean {
+    private fun validateDeviceReady(): Boolean {
         return when {
             deviceController.getAlgorithmStatus() != DeviceController.AlgorithmStatus.ENABLED -> {
-                showToast("Algorithm initialization failed!")
+                showToast(R.string.error_algorithm_init_failed)
                 false
             }
+
             !deviceController.isPalmClientCreated() -> {
-                showToast("Server connection failed!")
+                showToast(R.string.error_server_connection)
                 false
             }
+
             !deviceController.isDeviceDefined() -> {
-                showToast("No device detected!")
+                showToast(R.string.error_no_device_detected)
                 false
             }
+
             else -> true
         }
     }
 
-    private fun initDeviceController() {
+    private fun initializeDevice() {
         val palmServer = PalmServerFactory.fromResources(this)
         val modelPath = requireContext().filesDir.resolve("models/").absolutePath
+
         deviceController = DeviceController(
             Handler(Looper.getMainLooper()),
             palmServer,
@@ -164,7 +186,7 @@ class PaymentScanFragment : Fragment(), DeviceController.PalmCaptureListener {
         }
     }
 
-    private fun releaseResources() {
+    private fun releaseDevice() {
         deviceController.release()
     }
 
@@ -175,30 +197,44 @@ class PaymentScanFragment : Fragment(), DeviceController.PalmCaptureListener {
 
         viewLifecycleOwner.lifecycleScope.launch {
             stopScanning()
-            navigateToLoading()
+            playAnimationThenNavigate()
         }
+    }
+    
+    private fun playAnimationThenNavigate() {
+        if (hasNavigated) return
+
+        binding.palmImage.isGone = true
+        palmAnimation.isVisible = true
+        binding.scanInfo.text = "Palm captured successfully"
+        palmAnimation.playAnimation()
+
+        palmAnimation.addAnimatorListener(object : Animator.AnimatorListener {
+            override fun onAnimationEnd(animation: Animator) {
+                palmAnimation.removeAnimatorListener(this)
+                navigateToNextScreen()
+            }
+
+            override fun onAnimationStart(animation: Animator) {}
+            override fun onAnimationCancel(animation: Animator) {}
+            override fun onAnimationRepeat(animation: Animator) {}
+        })
+    }
+
+    private fun navigateToNextScreen() {
+        if (hasNavigated || capturedPalm == null) return
+
+        hasNavigated = true
+        findNavController().navigate(
+            PaymentScanFragmentDirections.actionPaymentScanFragmentToPaymentLoadingFragment()
+        )
     }
 
     override fun onPalmHint(hint: Hint) {
         Log.d(TAG, "Palm hint: $hint")
     }
 
-    private fun navigateToLoading() {
-        if (hasNavigatedToLoading) return
-        hasNavigatedToLoading = true
-
-        capturedPalm?.let {
-            findNavController().navigate(
-                PaymentScanFragmentDirections.actionPaymentScanFragmentToPaymentLoadingFragment()
-            )
-        } ?: showToast("Scan failed, please try again")
-    }
-
-    private fun showToast(message: String) {
-        Toast.makeText(requireContext(), message, Toast.LENGTH_LONG).show()
-    }
-
-    companion object {
-        private const val TAG = "PaymentScanFragment"
+    private fun showToast(messageResId: Int) {
+        Toast.makeText(requireContext(), getString(messageResId), Toast.LENGTH_LONG).show()
     }
 }
