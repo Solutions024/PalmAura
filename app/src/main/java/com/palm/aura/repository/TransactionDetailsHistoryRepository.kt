@@ -7,9 +7,13 @@ import kotlinx.coroutines.withContext
 class TransactionDetailsHistoryRepository(
     private val dao: TransactionDetailsDao,
 ) {
+    companion object {
+        private const val MAX_HISTORY_SIZE = 20
+    }
 
     suspend fun addToHistory(transaction: TransactionDetailsEntity) = withContext(Dispatchers.IO) {
         dao.insert(transaction)
+        maintainHistoryLimit()
     }
 
     suspend fun getAllHistory(): List<TransactionDetailsEntity> = withContext(Dispatchers.IO) {
@@ -39,5 +43,13 @@ class TransactionDetailsHistoryRepository(
     suspend fun getTodaysRegistrationCount() = withContext(Dispatchers.IO){
         dao.getTodaysRegistrationCount()
     }
-}
 
+    // Helper method to ensure we only keep MAX_HISTORY_SIZE records
+    private suspend fun maintainHistoryLimit() {
+        val currentCount = dao.getCount()
+        if (currentCount > MAX_HISTORY_SIZE) {
+            val excessCount = currentCount - MAX_HISTORY_SIZE
+            dao.deleteOldest(excessCount)
+        }
+    }
+}

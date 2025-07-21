@@ -90,7 +90,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:gravity="center"
-                    android:text="@string/scan_info__place_palm"
+                    android:text="@string/scan_info__start_the_scanner"
                     android:textAppearance="@style/TextAppearance.App.Body"
                     android:textColor="?attr/colorOnSurface" />
             </LinearLayout>
@@ -109,7 +109,7 @@
             app:cornerRadius="16dp"
             android:elevation="0dp"
             app:icon="@drawable/ic_fingerprint"
-            app:iconGravity="textStart"
+            app:iconGravity="textEnd"
             app:iconSize="24dp"
             app:iconTint="?attr/colorOnPrimary" />
 

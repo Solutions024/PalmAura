@@ -42,17 +42,16 @@ class RegistrationFragment : Fragment(), DeviceController.PalmCaptureListener {
 
     private var leftPalm: Palm? = null
     private var rightPalm: Palm? = null
-
     private var state: CaptureState = CaptureState.SCANNING_LEFT
+
+    private val palmAnimation: LottieAnimationView by lazy {
+        binding.palmScanAnimation.apply { progress = 0f }
+    }
 
     companion object {
         private const val TAG = "RegistrationFragment"
         private const val DEBOUNCE_INTERVAL = 2000L
         private const val TIMEOUT_MS = 120000L
-    }
-
-    private val palmAnimation: LottieAnimationView by lazy {
-        binding.palmScanAnimation.apply { progress = 0f }
     }
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
@@ -66,9 +65,20 @@ class RegistrationFragment : Fragment(), DeviceController.PalmCaptureListener {
         initializeDevice()
     }
 
+    override fun onPause() {
+        super.onPause()
+        stopScanning()
+    }
+
+    override fun onDestroyView() {
+        super.onDestroyView()
+        deviceController.release()
+        handler.removeCallbacksAndMessages(null)
+        _binding = null
+    }
+
     private fun setupUI() = with(binding) {
         scanButton.setOnClickListener { onScanButtonClick() }
-
         palmImage.isVisible = true
         palmScanAnimation.isGone = true
         scanInfo.setText(R.string.scan_info__start_the_scanner)
@@ -80,9 +90,7 @@ class RegistrationFragment : Fragment(), DeviceController.PalmCaptureListener {
         if (now - lastClickTime < DEBOUNCE_INTERVAL || isStarting) return
 
         lastClickTime = now
-
-        if (isScanning) stopScanning()
-        else startScanning()
+        if (isScanning) stopScanning() else startScanning()
     }
 
     private fun startScanning() {
@@ -91,9 +99,7 @@ class RegistrationFragment : Fragment(), DeviceController.PalmCaptureListener {
         binding.scanButton.isEnabled = false
 
         deviceController.openDevice(object : DeviceController.DeviceOpenCallback {
-            override fun onDeviceOpenStarting() {
-                updateScanUI(starting = true)
-            }
+            override fun onDeviceOpenStarting() = updateScanUI(starting = true)
 
             override fun onDeviceOpenSuccess() {
                 if (validateDeviceReady()) {
@@ -141,26 +147,33 @@ class RegistrationFragment : Fragment(), DeviceController.PalmCaptureListener {
                 scanning -> when (state) {
                     CaptureState.SCANNING_LEFT -> R.string.scan_info__place_left
                     CaptureState.SCANNING_RIGHT -> R.string.scan_info__place_right
-                    else -> R.string.scan_info__place_palm
                 }
                 else -> R.string.scan_info__start_the_scanner
             }
         )
     }
 
+    private fun startTimeout() {
+        handler.postDelayed({
+            if (isScanning) {
+                showToast(R.string.error_capture_timeout)
+                stopScanning()
+            }
+        }, TIMEOUT_MS)
+    }
+
+    private fun resetTimeout() {
+        handler.removeCallbacksAndMessages(null)
+    }
+
     override fun onPalmCaptured(frame: CaptureFrame) {
         handler.post {
             viewLifecycleOwner.lifecycleScope.launch {
-                handleCaptureFrame(frame)
+                when (state) {
+                    CaptureState.SCANNING_LEFT -> handleLeftPalmCapture(frame)
+                    CaptureState.SCANNING_RIGHT -> handleRightPalmCapture(frame)
+                }
             }
-        }
-    }
-
-    private fun handleCaptureFrame(frame: CaptureFrame) {
-        when (state) {
-            CaptureState.SCANNING_LEFT -> handleLeftPalmCapture(frame)
-            CaptureState.SCANNING_RIGHT -> handleRightPalmCapture(frame)
-            else -> { /* Ignore other states */ }
         }
     }
 
@@ -171,6 +184,7 @@ class RegistrationFragment : Fragment(), DeviceController.PalmCaptureListener {
             playSuccessAnimation(R.string.left_palm_success) {
                 state = CaptureState.SCANNING_RIGHT
                 binding.palmImage.isGone = false
+                binding.scanButton.isVisible = true
                 startScanning()
             }
         }
@@ -186,12 +200,12 @@ class RegistrationFragment : Fragment(), DeviceController.PalmCaptureListener {
         }
     }
 
-    private fun playSuccessAnimation(messageResId: Int, onEnd: () -> Unit) {
-        binding.scanInfo.setText(messageResId)
-        binding.palmImage.isGone = true
+    private fun playSuccessAnimation(messageResId: Int, onEnd: () -> Unit) = with(binding) {
+        scanInfo.setText(messageResId)
+        palmImage.isGone = true
         palmAnimation.isVisible = true
+        binding.scanButton.isVisible = false
         palmAnimation.playAnimation()
-
         palmAnimation.addAnimatorListener(object : Animator.AnimatorListener {
             override fun onAnimationEnd(animation: Animator) {
                 palmAnimation.removeAnimatorListener(this)
@@ -217,6 +231,15 @@ class RegistrationFragment : Fragment(), DeviceController.PalmCaptureListener {
         }
     }
 
+    private fun resetToInitial() {
+        leftPalm = null
+        rightPalm = null
+        state = CaptureState.SCANNING_LEFT
+        stopScanning()
+        resetStartState()
+        setupUI()
+    }
+
     private fun navigateToLoading() {
         findNavController().navigate(
             RegistrationFragmentDirections.actionRegistrationToLoading()
@@ -226,16 +249,13 @@ class RegistrationFragment : Fragment(), DeviceController.PalmCaptureListener {
     private fun validateDeviceReady(): Boolean {
         return when {
             deviceController.getAlgorithmStatus() != DeviceController.AlgorithmStatus.ENABLED -> {
-                showToast(R.string.error_algorithm_init_failed)
-                false
+                showToast(R.string.error_algorithm_init_failed); false
             }
             !deviceController.isPalmClientCreated() -> {
-                showToast(R.string.error_server_connection)
-                false
+                showToast(R.string.error_server_connection); false
             }
             !deviceController.isDeviceDefined() -> {
-                showToast(R.string.error_no_device_detected)
-                false
+                showToast(R.string.error_no_device_detected); false
             }
             else -> true
         }
@@ -247,61 +267,22 @@ class RegistrationFragment : Fragment(), DeviceController.PalmCaptureListener {
             val modelPath = requireContext().filesDir.resolve("models/").absolutePath
 
             deviceController = DeviceController(
-                handler,
-                palmServer,
-                modelPath,
-                requireContext()
+                handler, palmServer, modelPath, requireContext()
             ).apply {
                 setActiveStreamType(StreamType.IR)
                 setPalmCaptureListener(this@RegistrationFragment)
             }
         } catch (e: Exception) {
             Log.e(TAG, "Device initialization failed", e)
-//            showToast(R.string.error_device_init_failed)
         }
-    }
-
-    private fun resetToInitial() {
-        leftPalm = null
-        rightPalm = null
-        state = CaptureState.SCANNING_LEFT
-        resetStartState()
-        stopScanning()
-        setupUI()
-    }
-
-    private fun startTimeout() {
-        handler.postDelayed({
-            if (isScanning) {
-                showToast(R.string.error_capture_timeout)
-                stopScanning()
-            }
-        }, TIMEOUT_MS)
-    }
-
-    private fun resetTimeout() {
-        handler.removeCallbacksAndMessages(null)
     }
 
     override fun onPalmHint(hint: Hint) {
         Log.d(TAG, "Palm hint: $hint")
-        // Update UI with positioning hints if needed
     }
 
     private fun showToast(messageResId: Int) {
         Toast.makeText(requireContext(), getString(messageResId), Toast.LENGTH_LONG).show()
-    }
-
-    override fun onPause() {
-        super.onPause()
-        stopScanning()
-    }
-
-    override fun onDestroyView() {
-        super.onDestroyView()
-        deviceController.release()
-        handler.removeCallbacksAndMessages(null)
-        _binding = null
     }
 
     enum class CaptureState {

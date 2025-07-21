@@ -106,7 +106,7 @@
             android:elevation="0dp"
             app:cornerRadius="16dp"
             app:icon="@drawable/ic_fingerprint"
-            app:iconGravity="textStart"
+            app:iconGravity="textEnd"
             app:iconSize="24dp"
             app:iconTint="?attr/colorOnPrimary"
             android:contentDescription="@string/start_scan_button_text" />

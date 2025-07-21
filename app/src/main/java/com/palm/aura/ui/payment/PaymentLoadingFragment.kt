@@ -210,9 +210,14 @@ class PaymentLoadingFragment : Fragment() {
     }
 
     private fun failWithMessage(defaultMessage: String, errorResponse: JSONObject? = null) {
-        val (message, reason) = parseErrorMessage(errorResponse)?: Pair("Transaction Failed", "Error code: 999_888_1111")
-        Log.e(TAG, "Payment failed: $message \nError response: $errorResponse")
-        navigateToFailure(message, "Error code: $reason")
+        if (errorResponse != null) {
+            val (message, reason) = parseErrorMessage(errorResponse)?: Pair("Transaction Failed", "Error code: 999_888_1111")
+            Log.e(TAG, "Payment failed: $message \nError response: $errorResponse")
+            navigateToFailure(message, "Error code: $reason")
+        } else {
+            navigateToFailure(defaultMessage, "Error code: 000_001")
+        }
+
     }
 
     private fun parseErrorMessage(errorResponse: JSONObject?): Pair<String, String>? {

@@ -101,7 +101,7 @@
             android:id="@+id/sync_button"
             style="@style/Widget.App.Button.Primary"
             android:layout_width="match_parent"
-            android:layout_height="56dp"
+            android:layout_height="64dp"
             android:layout_marginTop="32dp"
             android:elevation="0dp"
             android:text="@string/sync_keys"

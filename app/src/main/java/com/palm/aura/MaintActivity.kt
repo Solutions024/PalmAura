@@ -19,14 +19,12 @@ class MainActivity : AppCompatActivity() {
         Log.d("MainActivity", "Creating View Main Activity View")
         copyModelAssets(this)
         initSdk()
-        onBackPressedDispatcher.addCallback(this,
-            object : OnBackPressedCallback(true) {
-                override fun handleOnBackPressed() {}
-            }
-        )
+//        onBackPressedDispatcher.addCallback(this,
+//            object : OnBackPressedCallback(true) {
+//                override fun handleOnBackPressed() {}
+//            }
+//        )
     }
-
-
 
     private fun initSdk() {
         PalmSdk.initialize()

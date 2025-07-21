@@ -32,7 +32,8 @@
             android:layout_width="match_parent"
             android:text="Key Sync"
             app:icon="@drawable/ic_key_sync"
-            android:layout_marginBottom="16dp" />
+            android:layout_marginBottom="16dp"
+            app:iconGravity="textEnd"/>
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/change_language_button"
@@ -43,7 +44,8 @@
             android:layout_width="match_parent"
             android:text="Change Language"
             app:icon="@drawable/ic_change_language"
-            android:layout_marginBottom="16dp" />
+            android:layout_marginBottom="16dp"
+            app:iconGravity="textEnd"/>
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/change_password_button"
@@ -53,7 +55,8 @@
             app:cornerRadius="16dp"
             android:layout_width="match_parent"
             app:icon="@drawable/ic_change_password"
-            android:text="Change Password" />
+            android:text="Change Password"
+            app:iconGravity="textEnd"/>
 
     </LinearLayout>
 

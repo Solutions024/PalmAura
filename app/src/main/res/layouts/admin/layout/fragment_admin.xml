@@ -66,6 +66,8 @@
         </LinearLayout>
 
         <!-- Login Button -->
+
+        <!-- Error Message -->
         <com.google.android.material.button.MaterialButton
             android:id="@+id/admin_submit_button"
             style="@style/Widget.App.Button.Primary"
@@ -78,7 +80,6 @@
             app:icon="@drawable/ic_login"
             app:iconGravity="end" />
 
-        <!-- Error Message -->
         <TextView
             android:id="@+id/error_message"
             android:layout_width="match_parent"

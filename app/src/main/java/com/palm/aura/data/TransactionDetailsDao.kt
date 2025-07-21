@@ -42,5 +42,17 @@ interface TransactionDetailsDao {
     AND substr(timestamp, 1, 10) = date('now', 'localtime')
 """)
     suspend fun getTodaysRegistrationCount(): Int
-}
 
+    @Query("SELECT COUNT(*) FROM transaction_details")
+    suspend fun getCount(): Int
+
+    @Query("""
+    DELETE FROM transaction_details
+    WHERE id IN (
+        SELECT id FROM transaction_details
+        ORDER BY timestamp ASC
+        LIMIT :count
+    )
+    """)
+    suspend fun deleteOldest(count: Int)
+}

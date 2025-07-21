@@ -104,9 +104,9 @@
 
     <string name="scan_info__initializing">Starting scanner, please wait…</string>
     <string name="scan_info__place_palm">Place your palm over the scanner.</string>
+    <string name="scan_info__palm_captured">Palm captured successfully.</string>
 
-
-
-
-
+    <string name="qr_code">QR Code</string>
+    <string name="qr_scan_instructions">Scan the QR Code with your personal mobile phone to complete the registration</string>
+    <string name="qr_generation_failed">Could not generate qr code</string>
 </resources>
