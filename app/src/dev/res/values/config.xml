@@ -1,23 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-<!--    <string name="SERVER_IP">103.87.215.114</string>-->
-<!--    <string name="REST_PORT">8088</string>-->
-<!--    <string name="WS_PORT">8087</string>-->
-<!--    <string name="REST_PROTOCOL">http</string>-->
-<!--    <string name="WS_PROTOCOL">ws</string>-->
-
-<!--    <string name="PALM_SERVER_COMPANY_ID">100000001</string>-->
-<!--    <string name="PALM_SERVER_SN">VS01L423V3000090</string>-->
-<!--    <string name="PALM_SERVER_IP">3.28.252.50</string>-->
-<!--    <string name="PALM_SERVER_PORT">8888</string>-->
-<!--    <string name="PALM_SERVER_HOSTNAME">meta-eye.com</string>-->
 
 <!--Prod-->
-    <string name="SERVER_IP">aura.nagad.com.bd</string>
-    <string name="REST_PORT">443</string>
-    <string name="WS_PORT">443</string>
-    <string name="REST_PROTOCOL">https</string>
-    <string name="WS_PROTOCOL">wss</string>
+    <string name="SERVER_IP">192.168.222.236</string>
+    <string name="REST_PORT">88</string>
+    <string name="WS_PORT">87</string>
+    <string name="REST_PROTOCOL">http</string>
+    <string name="WS_PROTOCOL">ws</string>
     <!--     VS Server -->
     <string name="PALM_SERVER_COMPANY_ID">100000001</string>
     <string name="PALM_SERVER_SN">VS01L423V3000090</string>
