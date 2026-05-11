@@ -237,9 +237,7 @@ app/src/main/java/com/palm/aura/
 │   └── registration/      # Registration flow fragments
 ├── utils/                 # Helpers, QR utils, custom views
 └── workers/               # TokenRefreshWorker
-```
-
----
+```-
 
 ## License
 
